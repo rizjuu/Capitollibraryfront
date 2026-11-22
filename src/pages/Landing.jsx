@@ -282,12 +282,12 @@ export default function Landing() {
 
         <div className="landing-header-actions">
           {user ? (
-            <button className="nav-btn-signin" onClick={handleGetStarted}>
+            <button className="nav-btn-signin nav-btn-signin-desktop" onClick={handleGetStarted}>
               <UserCheck size={16} />
               Go to Dashboard ({user.role})
             </button>
           ) : (
-            <Link to="/login" className="nav-btn-signin">
+            <Link to="/login" className="nav-btn-signin nav-btn-signin-desktop">
               Sign In
             </Link>
           )}
@@ -393,7 +393,7 @@ export default function Landing() {
                 <input
                   type="text"
                   className="hero-search-entry-input"
-                  placeholder="Search books, authors, or subjects..."
+                  placeholder="Search books, authors, subjects..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   aria-label="Search books, authors, or subjects"
@@ -409,8 +409,9 @@ export default function Landing() {
                     <X size={18} />
                   </button>
                 )}
-                <button type="submit" className="hero-search-entry-submit">
-                  Search Catalog
+                <button type="submit" className="hero-search-entry-submit" aria-label="Search Catalog">
+                  <span className="hero-search-btn-text-full">Search Catalog</span>
+                  <span className="hero-search-btn-text-short">Search</span>
                 </button>
               </div>
 
@@ -551,7 +552,7 @@ export default function Landing() {
                   <Play size={20} style={{ marginLeft: "2px" }} />
                 </div>
                 <div>
-                  <div style={{ fontSize: "14px", fontWeight: 800 }}>MOPL Library Showcase</div>
+                  <div style={{ fontSize: "14px", fontWeight: 800 }}>MOPL Library Tour</div>
                   <div style={{ fontSize: "11px", color: "#DCC7AA" }}>{galleryPhotos[heroImageIndex].title}</div>
                 </div>
               </div>
@@ -712,7 +713,7 @@ export default function Landing() {
               Photo <span>Gallery.</span>
             </h2>
           </div>
-          <p style={{ color: "#8C7768", fontSize: "14px", maxWidth: "420px" }}>
+          <p style={{ color: "#8C7768", fontSize: "14px", maxWidth: "420px", textAlign: "justify" }}>
             Click on any picture frame below to preview full-screen and navigate through library photos.
           </p>
         </div>
