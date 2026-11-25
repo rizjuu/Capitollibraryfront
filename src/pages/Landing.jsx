@@ -19,8 +19,13 @@ import {
   FileText,
   UserCheck,
   Menu,
+  CheckCircle2,
+  AlertCircle,
+  HelpCircle,
 } from "lucide-react";
 import "./Landing.css";
+import LibraryAgreementModal from "../components/LibraryAgreementModal";
+import { LIBRARY_POLICIES_AND_AGREEMENT } from "../utils/libraryDetails";
 
 // Curated keywords matching the most well-known, celebrated, and foundational library titles
 const MOST_KNOWN_KEYWORDS = [
@@ -74,6 +79,8 @@ export default function Landing() {
   const [selectedCatalogBook, setSelectedCatalogBook] = useState(null);
   const [loadingBooks, setLoadingBooks] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [policyModalOpen, setPolicyModalOpen] = useState(false);
+  const [policyActiveTab, setPolicyActiveTab] = useState("borrowing");
 
   const handleHeroSearchSubmit = (e) => {
     if (e) e.preventDefault();
@@ -277,6 +284,7 @@ export default function Landing() {
           <a href="#news" className="nav-link-item">News</a>
           <a href="#gallery" className="nav-link-item">Photo Gallery</a>
           <a href="#facilities" className="nav-link-item">Facilities</a>
+          <a href="#policies" className="nav-link-item">Policies &amp; Agreement</a>
           <a href="#location" className="nav-link-item">Location &amp; Hours</a>
         </div>
 
@@ -340,6 +348,9 @@ export default function Landing() {
               </a>
               <a href="#facilities" className="landing-mobile-nav-item" onClick={() => setMobileNavOpen(false)}>
                 Facilities
+              </a>
+              <a href="#policies" className="landing-mobile-nav-item" onClick={() => setMobileNavOpen(false)}>
+                Policies &amp; Agreement
               </a>
               <a href="#location" className="landing-mobile-nav-item" onClick={() => setMobileNavOpen(false)}>
                 Location &amp; Hours
@@ -852,6 +863,121 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* POLICIES & BORROWING AGREEMENT SECTION */}
+      <section id="policies" className="policies-section landing-reveal">
+        <div className="section-header-block landing-reveal">
+          <div>
+            <span className="section-eyebrow">Public Guidelines &amp; Code of Conduct</span>
+            <h2 className="section-main-title">
+              Library Policies &amp; <span>Borrowing Agreement</span>
+            </h2>
+            <p className="section-subtitle">
+              Official guidelines governing public library usage, patron accountability, and book borrowing privileges under Republic Act No. 7743.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="policy-view-full-btn"
+            onClick={() => setPolicyModalOpen(true)}
+          >
+            <FileText size={18} />
+            <span>Read Full Official Policy Document</span>
+          </button>
+        </div>
+
+        {/* 4 Core Highlights */}
+        <div className="policy-highlights-grid">
+          <div className="policy-highlight-card">
+            <div className="policy-highlight-icon-box" style={{ background: "rgba(46, 90, 39, 0.12)", color: "#2E5A27" }}>
+              <ShieldCheck size={24} />
+            </div>
+            <h4>CDO Residency / Student Verification</h4>
+            <p>
+              Borrowing privileges are granted exclusively to verified Cagayan de Oro City residents and active students enrolled in CDO institutions. PhilSys National ID or Student ID is verified and approved by the System Administrator.
+            </p>
+          </div>
+
+          <div className="policy-highlight-card">
+            <div className="policy-highlight-icon-box" style={{ background: "rgba(111, 78, 55, 0.12)", color: "#6F4E37" }}>
+              <BookOpen size={24} />
+            </div>
+            <h4>3 Books • 7-Day Loan Period</h4>
+            <p>
+              Registered patrons may check out up to 3 circulation books simultaneously for 7 calendar days. A single 7-day renewal is permitted if no other patron has placed an active hold.
+            </p>
+          </div>
+
+          <div className="policy-highlight-card">
+            <div className="policy-highlight-icon-box" style={{ background: "rgba(234, 179, 8, 0.15)", color: "#B45309" }}>
+              <Clock size={24} />
+            </div>
+            <h4>₱5.00/Day Overdue Fine</h4>
+            <p>
+              Standard late fine ensuring prompt return of public reading resources. Automated SMS notices are sent 2 days prior to your due date to help prevent late penalties.
+            </p>
+          </div>
+
+          <div className="policy-highlight-card">
+            <div className="policy-highlight-icon-box" style={{ background: "rgba(59, 130, 246, 0.12)", color: "#2563EB" }}>
+              <CheckCircle2 size={24} />
+            </div>
+            <h4>Care &amp; Public Accountability</h4>
+            <p>
+              Patrons assume civil responsibility for materials borrowed. Underlining or tearing pages is strictly prohibited. Lost materials must be replaced with the same edition or reimbursed at market value.
+            </p>
+          </div>
+        </div>
+
+        {/* Interactive Policy Tabs & Detailed Cards */}
+        <div className="policy-tabs-wrapper">
+          <div className="policy-nav-tabs">
+            <button
+              type="button"
+              className={`policy-tab-btn ${policyActiveTab === "borrowing" ? "active" : ""}`}
+              onClick={() => setPolicyActiveTab("borrowing")}
+            >
+              <BookOpen size={17} />
+              <span>Book Borrowing Agreement</span>
+            </button>
+            <button
+              type="button"
+              className={`policy-tab-btn ${policyActiveTab === "rules" ? "active" : ""}`}
+              onClick={() => setPolicyActiveTab("rules")}
+            >
+              <ShieldCheck size={17} />
+              <span>General Library House Rules</span>
+            </button>
+          </div>
+
+          <div className="policy-cards-container">
+            {(policyActiveTab === "borrowing"
+              ? LIBRARY_POLICIES_AND_AGREEMENT.borrowingAgreement
+              : LIBRARY_POLICIES_AND_AGREEMENT.generalRules
+            ).map((item) => (
+              <div key={item.id} className="policy-card-item">
+                <div className="policy-card-header">
+                  <h3>{item.title}</h3>
+                  <span className="policy-badge">{item.badge}</span>
+                </div>
+                <p className="policy-card-summary">{item.summary}</p>
+                <ul className="policy-card-points">
+                  {item.details.map((point, pIdx) => (
+                    <li key={pIdx}>{point}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="policy-footer-note">
+            <AlertCircle size={18} color="#2E5A27" />
+            <span>
+              By creating a patron account or borrowing materials, you officially accept all terms stipulated above. For inquiries, visit the circulation desk or contact library@misamisoriental.gov.ph.
+            </span>
+          </div>
+        </div>
+      </section>
+
       {/* LOCATION & HOURS SECTION */}
       <section id="location" className="location-section landing-reveal">
         <div className="location-wrapper">
@@ -944,6 +1070,49 @@ export default function Landing() {
           </div>
 
           <div className="footer-col">
+            <h4>Library Policies</h4>
+            <p>
+              <a
+                href="#policies"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setPolicyActiveTab("borrowing");
+                  setPolicyModalOpen(true);
+                }}
+                style={{ color: "inherit", textDecoration: "none" }}
+              >
+                Book Borrowing Agreement
+              </a>
+            </p>
+            <p>
+              <a
+                href="#policies"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setPolicyActiveTab("rules");
+                  setPolicyModalOpen(true);
+                }}
+                style={{ color: "inherit", textDecoration: "none" }}
+              >
+                General House Rules &amp; Conduct
+              </a>
+            </p>
+            <p>
+              <a
+                href="#policies"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setPolicyActiveTab("borrowing");
+                  setPolicyModalOpen(true);
+                }}
+                style={{ color: "inherit", textDecoration: "none" }}
+              >
+                CDO Residency Verification
+              </a>
+            </p>
+          </div>
+
+          <div className="footer-col">
             <h4>Contact Library</h4>
             <p>Capitol Compound, Cagayan de Oro City</p>
             <p>(088) 856-1234</p>
@@ -964,6 +1133,12 @@ export default function Landing() {
           <span>Web-Based Library Management System </span>
         </div>
       </footer>
+
+      {/* LIBRARY AGREEMENT & POLICY MODAL */}
+      <LibraryAgreementModal
+        isOpen={policyModalOpen}
+        onClose={() => setPolicyModalOpen(false)}
+      />
 
       {/* BOOK DETAILS PREVIEW MODAL */}
       {selectedCatalogBook && (() => {

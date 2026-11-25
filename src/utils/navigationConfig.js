@@ -2,7 +2,6 @@ import {
   Home,
   Search,
   BookmarkCheck,
-  History,
   User,
   CalendarCheck,
 } from "lucide-react";
@@ -26,7 +25,6 @@ export function getSidebarCategories() {
         { id: "books", label: "Browse Catalog", icon: Search },
         { id: "my-reservations", label: "Holds & Reservations", icon: CalendarCheck },
         { id: "my-loans", label: "My Borrowed Books", icon: BookmarkCheck },
-        { id: "history", label: "Borrowing History", icon: History },
       ],
     },
     {
@@ -57,23 +55,17 @@ export function getPageHeaderInfo(activeTab = "dashboard", role = "patron", user
       };
     case "my-reservations":
       return {
-        title: "My Reservations & Waiting List",
+        title: "Holds & Reservations",
         emoji: "📅",
-        subtitle: "Track your scheduled book pickups, waiting queue positions, and hold deadlines.",
+        subtitle: "Track your active book holds, scheduled pickups, and waiting list queue.",
         category: "Catalog & Borrowing",
       };
     case "my-loans":
-      return {
-        title: "My Borrowed Books",
-        emoji: "🔖",
-        subtitle: "Manage your borrowed books and track upcoming return deadlines.",
-        category: "Catalog & Borrowing",
-      };
     case "history":
       return {
-        title: "Borrowing History",
-        emoji: "🕒",
-        subtitle: "Review your past borrowed books and borrowing timeline.",
+        title: "My Borrowed Books & History",
+        emoji: "🔖",
+        subtitle: "Manage your active borrowed books and review past borrowing timeline.",
         category: "Catalog & Borrowing",
       };
     case "my-info":

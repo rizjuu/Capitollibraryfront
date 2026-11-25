@@ -15,7 +15,8 @@ import {
   CalendarCheck,
   Users,
   AlertCircle,
-  Info
+  Info,
+  Lock,
 } from "lucide-react";
 import api from "../api";
 import { useAuth } from "../context/AuthContext";
@@ -71,6 +72,8 @@ function Catalog({
     socket.on("book:updated", refresh);
     socket.on("book:archived", refresh);
     socket.on("book:restored", refresh);
+    socket.on("book:locked", refresh);
+    socket.on("book:unlocked", refresh);
     socket.on("transaction:borrow", refresh);
     socket.on("transaction:return", refresh);
     return () => {
@@ -78,6 +81,8 @@ function Catalog({
       socket.off("book:updated", refresh);
       socket.off("book:archived", refresh);
       socket.off("book:restored", refresh);
+      socket.off("book:locked", refresh);
+      socket.off("book:unlocked", refresh);
       socket.off("transaction:borrow", refresh);
       socket.off("transaction:return", refresh);
     };
@@ -244,13 +249,53 @@ function Catalog({
     });
   };
 
+  const getEstAvailableDate = (b) => {
+    if (!b) return null;
+    if (b.estimatedAvailableDate) return b.estimatedAvailableDate;
+    if (b.lockedPickupDate) return b.lockedPickupDate;
+    if (b.activeReservation?.pickupDate) {
+      const d = new Date(b.activeReservation.pickupDate + "T00:00:00");
+      if (!isNaN(d.getTime())) {
+        d.setDate(d.getDate() + 7 + (b.waitingCount || 0) * 7);
+        return d.toISOString().split("T")[0];
+      }
+    }
+    const d = new Date();
+    d.setDate(d.getDate() + 7 + (b.waitingCount || 0) * 7);
+    return d.toISOString().split("T")[0];
+  };
+
   const openReserveModal = (book, e) => {
     if (e) e.stopPropagation();
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    if (tomorrow.getDay() === 0) tomorrow.setDate(tomorrow.getDate() + 1); // Skip Sunday
-    const defaultDate = tomorrow.toISOString().split("T")[0];
-    setPickupDate(defaultDate);
+    if (user?.role === "patron" && user?.approvalStatus === "pending") {
+      if (showToast) {
+        showToast("⏳ Your patron account is pending administrator verification of your CDO residency and ID. Book reservations will be enabled once approved.", "warning");
+      }
+      return;
+    }
+    if (user?.role === "patron" && user?.approvalStatus === "rejected") {
+      if (showToast) {
+        showToast("❌ Your patron account verification was declined. Please contact library staff to update your ID.", "error");
+      }
+      return;
+    }
+    if (book.isLocked) {
+      if (showToast) {
+        showToast(`🔒 "${book.title}" is currently locked — staff is checking it out to a patron at the circulation desk.`, "error");
+      }
+      return;
+    }
+    const isAvail = book.available !== false && book.status !== "borrowed" && book.status !== "reserved" && !book.activeReservation;
+    if (isAvail) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      if (tomorrow.getDay() === 0) tomorrow.setDate(tomorrow.getDate() + 1); // Skip Sunday
+      setPickupDate(tomorrow.toISOString().split("T")[0]);
+    } else {
+      // Book is reserved: date is locked by the 1st reserve. Use estimated available date as default
+      const estDate = getEstAvailableDate(book) || todayStr;
+      setPickupDate(estDate);
+    }
     setPickupTime("During Library Hours (8:00 AM - 5:00 PM)");
     setPickupNotes("");
     setReserveModalBook(book);
@@ -545,10 +590,31 @@ function Catalog({
                         <BookOpen size={24} className="w-6 h-6" />
                       </div>
                     )}
-                    <span className={`status-pill ${statusClass}`}>
-                      <span className="status-pill-dot" />
-                      {displayStatus}
-                    </span>
+                    {book.isLocked ? (
+                      <span
+                        className="status-pill"
+                        style={{
+                          background: "rgba(239, 68, 68, 0.12)",
+                          color: "#b91c1c",
+                          borderColor: "rgba(239, 68, 68, 0.35)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          fontSize: "11px",
+                          fontWeight: "700",
+                          padding: "3px 8px",
+                          borderRadius: "12px",
+                        }}
+                      >
+                        <Lock size={11} />
+                        IN CHECKOUT
+                      </span>
+                    ) : (
+                      <span className={`status-pill ${statusClass}`}>
+                        <span className="status-pill-dot" />
+                        {displayStatus}
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="book-title">{book.title}</h3>
@@ -614,13 +680,13 @@ function Catalog({
                   onClick={(e) => e.stopPropagation()}
                 >
                   {isMyHold ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <span className="status-pill reserved" style={{ fontSize: "11px", padding: "4px 8px" }}>
-                          <CalendarCheck size={12} style={{ marginRight: "4px" }} /> Your Hold (Ready)
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
+                        <span className="status-pill reserved" style={{ fontSize: "10.5px", padding: "3px 8px", whiteSpace: "nowrap", flexShrink: 0 }}>
+                          <CalendarCheck size={12} style={{ marginRight: "4px", flexShrink: 0 }} /> Your Hold (Ready)
                         </span>
-                        <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                          Pickup: {formatDate(book.activeReservation?.pickupDate)}
+                        <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, whiteSpace: "nowrap" }}>
+                          Pickup: {formatDate(book.activeReservation?.pickupDate)} 🔒
                         </span>
                       </div>
                       <button
@@ -634,13 +700,13 @@ function Catalog({
                       </button>
                     </div>
                   ) : myWaiting ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                        <span className="status-pill active" style={{ fontSize: "11px", padding: "4px 8px", background: "rgba(59, 130, 246, 0.12)", color: "#2563eb", borderColor: "rgba(59, 130, 246, 0.3)" }}>
-                          <Clock size={12} style={{ marginRight: "4px" }} /> Waiting #{myWaiting.queuePosition || 2}
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
+                        <span className="status-pill active" style={{ fontSize: "10.5px", padding: "3px 8px", background: "rgba(59, 130, 246, 0.12)", color: "#2563eb", borderColor: "rgba(59, 130, 246, 0.3)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                          <Clock size={12} style={{ marginRight: "4px", flexShrink: 0 }} /> Waiting #{myWaiting.queuePosition || 2}
                         </span>
-                        <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                          In Waiting List
+                        <span style={{ fontSize: "11px", color: "#b45309", fontWeight: 700, whiteSpace: "nowrap" }}>
+                          Est. Avail: {formatDate(getEstAvailableDate(book) || myWaiting.pickupDate)}
                         </span>
                       </div>
                       <button
@@ -653,6 +719,30 @@ function Catalog({
                         {reservingBookId === bookId ? "Leaving..." : "Leave Waiting List"}
                       </button>
                     </div>
+                  ) : book.isLocked ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{
+                        width: "100%",
+                        justifyContent: "center",
+                        padding: "8px 12px",
+                        fontSize: "12.5px",
+                        fontWeight: 600,
+                        borderColor: "rgba(239, 68, 68, 0.4)",
+                        color: "#dc2626",
+                        background: "rgba(239, 68, 68, 0.06)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        cursor: "not-allowed",
+                      }}
+                      disabled
+                      title="This book is currently locked while library staff is checking it out to a patron at the circulation desk."
+                    >
+                      <Lock size={14} />
+                      In Checkout at Desk
+                    </button>
                   ) : isAvailable ? (
                     <button
                       type="button"
@@ -665,27 +755,38 @@ function Catalog({
                       Reserve Book
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{
-                        width: "100%",
-                        justifyContent: "center",
-                        padding: "8px 12px",
-                        fontSize: "12.5px",
-                        fontWeight: 600,
-                        borderColor: "#3b82f6",
-                        color: "#2563eb",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px"
-                      }}
-                      onClick={(e) => openReserveModal(book, e)}
-                      disabled={reservingBookId === bookId}
-                    >
-                      <Clock size={14} />
-                      Join Waiting List {book.waitingCount > 0 ? `(#${book.waitingCount + 2})` : "(#2)"}
-                    </button>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "11px", flexWrap: "wrap", gap: "6px" }}>
+                        <span style={{ color: "#d97706", fontWeight: 700, display: "flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap" }}>
+                          <Calendar size={12} style={{ flexShrink: 0 }} />
+                          Est. Available: {formatDate(getEstAvailableDate(book))}
+                        </span>
+                        <span style={{ fontSize: "10px", color: "var(--text-muted)", background: "rgba(180, 83, 9, 0.08)", padding: "2px 6px", borderRadius: "4px", border: "1px solid rgba(180, 83, 9, 0.2)", whiteSpace: "nowrap" }}>
+                          🔒 1st Hold Locked
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{
+                          width: "100%",
+                          justifyContent: "center",
+                          padding: "8px 12px",
+                          fontSize: "12.5px",
+                          fontWeight: 600,
+                          borderColor: "#3b82f6",
+                          color: "#2563eb",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px"
+                        }}
+                        onClick={(e) => openReserveModal(book, e)}
+                        disabled={reservingBookId === bookId}
+                      >
+                        <Clock size={14} />
+                        Join Waiting List {book.waitingCount > 0 ? `(#${book.waitingCount + 2})` : "(#2)"}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -1015,6 +1116,27 @@ function Catalog({
                         )}
                       </div>
                     )}
+
+                    {selectedBook.isLocked && (
+                      <div
+                        style={{
+                          gridColumn: "1 / -1",
+                          background: "rgba(239, 68, 68, 0.08)",
+                          border: "1px solid rgba(239, 68, 68, 0.3)",
+                          borderRadius: "10px",
+                          padding: "12px 14px",
+                          marginTop: "6px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "10px",
+                        }}
+                      >
+                        <Lock size={20} style={{ color: "#dc2626", flexShrink: 0 }} />
+                        <div style={{ fontSize: "13px", color: "#991b1b" }}>
+                          <strong>Book Currently Locked:</strong> Library staff is actively checking out this book at the circulation desk. No new reservations or transactions can be made on this item right now.
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", marginTop: "auto" }}>
@@ -1033,6 +1155,32 @@ function Catalog({
                         );
 
                         const isSelAvailable = selectedBook.available !== false && selectedBook.status !== "borrowed" && selectedBook.status !== "reserved";
+
+                        if (selectedBook.isLocked) {
+                          return (
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{
+                                fontSize: "14px",
+                                padding: "10px 18px",
+                                fontWeight: 700,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                                color: "#dc2626",
+                                borderColor: "rgba(239, 68, 68, 0.4)",
+                                background: "rgba(239, 68, 68, 0.08)",
+                                cursor: "not-allowed"
+                              }}
+                              disabled
+                              title="This book is currently locked while staff is checking it out at the desk."
+                            >
+                              <Lock size={18} />
+                              In Checkout at Desk
+                            </button>
+                          );
+                        }
 
                         if (isSelectedMyHold) {
                           return (
@@ -1078,24 +1226,33 @@ function Catalog({
                         }
 
                         return (
-                          <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => openReserveModal(selectedBook)}
-                            style={{
-                              fontSize: "14px",
-                              padding: "10px 18px",
-                              fontWeight: 600,
-                              borderColor: "#3b82f6",
-                              color: "#2563eb",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "8px"
-                            }}
-                          >
-                            <Clock size={16} />
-                            Join Waiting List {selectedBook.waitingCount > 0 ? `(#${selectedBook.waitingCount + 2})` : "(#2)"}
-                          </button>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12.5px", color: "#b45309", fontWeight: 700, flexWrap: "wrap" }}>
+                              <Calendar size={14} />
+                              <span>Est. Available: {formatDate(getEstAvailableDate(selectedBook))}</span>
+                              <span style={{ fontSize: "11px", color: "var(--text-muted)", background: "rgba(180, 83, 9, 0.08)", padding: "1px 6px", borderRadius: "4px", border: "1px solid rgba(180, 83, 9, 0.2)" }}>
+                                🔒 1st Hold Locked
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              onClick={() => openReserveModal(selectedBook)}
+                              style={{
+                                fontSize: "14px",
+                                padding: "10px 18px",
+                                fontWeight: 600,
+                                borderColor: "#3b82f6",
+                                color: "#2563eb",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px"
+                              }}
+                            >
+                              <Clock size={16} />
+                              Join Waiting List {selectedBook.waitingCount > 0 ? `(#${selectedBook.waitingCount + 2})` : "(#2)"}
+                            </button>
+                          </div>
                         );
                       })()}
                     </div>
@@ -1225,32 +1382,44 @@ function Catalog({
                 {!(reserveModalBook.available !== false && reserveModalBook.status !== "borrowed" && reserveModalBook.status !== "reserved") ? (
                   <div
                     style={{
-                      background: "rgba(59, 130, 246, 0.1)",
-                      border: "1px solid rgba(59, 130, 246, 0.3)",
+                      background: "rgba(245, 158, 11, 0.08)",
+                      border: "1.5px solid #f59e0b",
                       borderRadius: "10px",
                       padding: "12px 14px",
                       marginBottom: "18px",
                       fontSize: "12.5px",
-                      color: "#1d4ed8",
-                      lineHeight: 1.45
+                      color: "#b45309",
+                      lineHeight: 1.5
                     }}
                   >
-                    <strong>⏳ Waiting List Queue:</strong> This book is currently in use or on hold. You will be placed at <strong>Position #{reserveModalBook.waitingCount ? reserveModalBook.waitingCount + 2 : 2}</strong> in line. When the earlier hold expires or is returned, the book will be transferred to you and you will receive an SMS notice!
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: "800", fontSize: "13px", marginBottom: "4px" }}>
+                      <Clock size={16} /> Book Currently Reserved — 1st Hold Date Locked
+                    </div>
+                    <div>
+                      The 1st reservation has locked this book for pickup on <strong>{formatDate(reserveModalBook.lockedPickupDate || reserveModalBook.firstReserveDate)}</strong>.
+                    </div>
+                    <div style={{ marginTop: "6px", padding: "6px 10px", background: "#fff", borderRadius: "6px", border: "1px solid rgba(245, 158, 11, 0.3)", display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: "700" }}>
+                      <span>📅 Estimated Available for Waiting List (#{reserveModalBook.waitingCount ? reserveModalBook.waitingCount + 2 : 2}):</span>
+                      <span style={{ color: "#d97706" }}>{formatDate(getEstAvailableDate(reserveModalBook))}</span>
+                    </div>
                   </div>
                 ) : (
                   <div
                     style={{
-                      background: "rgba(34, 197, 94, 0.1)",
-                      border: "1px solid rgba(34, 197, 94, 0.3)",
+                      background: "rgba(34, 197, 94, 0.08)",
+                      border: "1.5px solid #22c55e",
                       borderRadius: "10px",
                       padding: "12px 14px",
                       marginBottom: "18px",
                       fontSize: "12.5px",
                       color: "#15803d",
-                      lineHeight: 1.45
+                      lineHeight: 1.5
                     }}
                   >
-                    <strong>✅ Book Available for Hold:</strong> You have first priority! Choose the date you plan to visit the Capitol Public Library to get this book.
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: "800", fontSize: "13px", marginBottom: "4px" }}>
+                      <ShieldCheck size={16} /> 1st Priority Hold — Date Lock Guarantee
+                    </div>
+                    <span>You are the 1st patron to reserve this book! Select your pickup date below. <strong>Once selected, this date is locked exclusively to your reservation</strong> — no other patron can take this date or hold the book ahead of you.</span>
                   </div>
                 )}
 
@@ -1272,7 +1441,11 @@ function Catalog({
                   <input
                     type="date"
                     required
-                    min={todayStr}
+                    min={
+                      !(reserveModalBook.available !== false && reserveModalBook.status !== "borrowed" && reserveModalBook.status !== "reserved")
+                        ? (getEstAvailableDate(reserveModalBook) || todayStr)
+                        : todayStr
+                    }
                     max={maxDateStr}
                     value={pickupDate}
                     onChange={(e) => setPickupDate(e.target.value)}
@@ -1288,7 +1461,9 @@ function Catalog({
                     }}
                   />
                   <span style={{ display: "block", fontSize: "11.5px", color: "var(--text-muted)", marginTop: "4px" }}>
-                    Select an upcoming date (within the next 7 days). Library hours: Mon-Fri 8:00 AM - 5:00 PM.
+                    {!(reserveModalBook.available !== false && reserveModalBook.status !== "borrowed" && reserveModalBook.status !== "reserved")
+                      ? `Dates prior to ${formatDate(getEstAvailableDate(reserveModalBook))} are locked by the 1st reservation. Choose on or after the estimated available date.`
+                      : "Select an upcoming date (within the next 7 days). This date will be locked exclusively to your reservation."}
                   </span>
                 </div>
 

@@ -9,13 +9,15 @@ import {
   Calendar,
   Loader2,
   Megaphone,
-  X
+  X,
+  Settings
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { getPageHeaderInfo } from "../utils/navigationConfig";
 import api from "../api";
 import { formatPatronId } from "../utils/patronUtils";
+import LibrarySettingsModal from "./LibrarySettingsModal";
 
 export default function Header({
   activeTab = "dashboard",
@@ -28,6 +30,7 @@ export default function Header({
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
 
@@ -164,19 +167,15 @@ export default function Header({
           </span>
         </div>
 
-        {/* Theme Mode Switcher */}
+        {/* Overall System Settings Switcher */}
         <button
           type="button"
-          className="theme-toggle-btn"
-          onClick={onToggleTheme}
-          title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
-          aria-label="Toggle theme mode"
+          className={`theme-toggle-btn ${settingsOpen ? "active" : ""}`}
+          onClick={() => setSettingsOpen(true)}
+          title="Overall System Settings"
+          aria-label="Overall System Settings"
         >
-          {theme === "light" ? (
-            <Moon size={20} className="w-5 h-5" />
-          ) : (
-            <Sun size={20} className="w-5 h-5" />
-          )}
+          <Settings size={20} className="w-5 h-5" />
         </button>
 
         {/* Notifications & Announcements Toggle Button */}
@@ -328,6 +327,12 @@ export default function Header({
           )}
         </div>
       </div>
+
+      {/* Overall Library System Settings Modal */}
+      <LibrarySettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
     </header>
   );
 }

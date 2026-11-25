@@ -3,8 +3,27 @@ import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import api from "../api";
 import { useAuth } from "../context/AuthContext";
-import { X } from "lucide-react";
+import { X, ShieldCheck, Upload, FileCheck, CheckCircle2, AlertCircle, Camera, Check } from "lucide-react";
 import "./Login.css";
+import LibraryAgreementModal from "../components/LibraryAgreementModal";
+
+const CDO_BARANGAYS = [
+  "Barangay 1 (Poblacion)", "Barangay 2", "Barangay 3", "Barangay 4", "Barangay 5",
+  "Barangay 6", "Barangay 7", "Barangay 8", "Barangay 9", "Barangay 10",
+  "Barangay 11", "Barangay 12", "Barangay 13", "Barangay 14", "Barangay 15",
+  "Barangay 16", "Barangay 17", "Barangay 18", "Barangay 19", "Barangay 20",
+  "Barangay 21", "Barangay 22", "Barangay 23", "Barangay 24", "Barangay 25",
+  "Barangay 26", "Barangay 27", "Barangay 28", "Barangay 29", "Barangay 30",
+  "Barangay 31", "Barangay 32", "Barangay 33", "Barangay 34", "Barangay 35",
+  "Barangay 36", "Barangay 37", "Barangay 38", "Barangay 39", "Barangay 40",
+  "Agusan", "Baikingon", "Balubal", "Balulang", "Bayabas", "Bayanga", "Besigan",
+  "Bonbon", "Bugo", "Bulua", "Camaman-an", "Canitoan", "Carmen", "Consolacion",
+  "Cugman", "Dansolihon", "F.S. Catanico", "Gusa", "Indahag", "Iponan",
+  "Kauswagan", "Lapasan", "Lumbia", "Macabalan", "Macasandig", "Mambuaya",
+  "Nazareth", "Pagalungan", "Pagatpat", "Patag", "Pigcarangan", "Puerto",
+  "Puntod", "San Simon", "Tablon", "Taglimao", "Tagpangi", "Tignapoloan",
+  "Tuburan", "Tumpagon", "Other CDO Barangay / Misamis Oriental"
+];
 
 function Login({ overlay = false }) {
   const navigate = useNavigate();
@@ -53,6 +72,41 @@ function Login({ overlay = false }) {
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   const [signupStep, setSignupStep] = useState(1);
   const [signupCode, setSignupCode] = useState("");
+
+  // Patron signup extended fields (ID verification, CDO residency & Policy agreement)
+  const [signupPhone, setSignupPhone] = useState("");
+  const [signupPatronType, setSignupPatronType] = useState("resident");
+  const [signupSchool, setSignupSchool] = useState("");
+  const [signupYearLevel, setSignupYearLevel] = useState("");
+  const [signupCdoBarangay, setSignupCdoBarangay] = useState("Nazareth");
+  const [signupAddressStreet, setSignupAddressStreet] = useState("");
+  const [signupIdType, setSignupIdType] = useState("national_id");
+  const [signupIdNumber, setSignupIdNumber] = useState("");
+  const [signupIdPhoto, setSignupIdPhoto] = useState("");
+  const [signupIdFileName, setSignupIdFileName] = useState("");
+  const [signupAgreementAccepted, setSignupAgreementAccepted] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [googleAuthData, setGoogleAuthData] = useState(null);
+
+  const handleIdPhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Please select an image file (JPEG, PNG, or WEBP) for your ID.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError("ID image size must not exceed 8MB.");
+      return;
+    }
+    setError("");
+    setSignupIdFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      setSignupIdPhoto(uploadEvent.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Forgot password flow state
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -124,7 +178,7 @@ function Login({ overlay = false }) {
         email: signupEmail.trim()
       });
       setSignupCode("");
-      setSignupStep(2);
+      setSignupStep(4);
       setSuccessMessage(response.data.message || "Verification code sent. Check your email.");
     } catch (err) {
       setError(
@@ -136,22 +190,89 @@ function Login({ overlay = false }) {
     }
   };
 
-  const handleSignUp = async (e) => {
+  const handleStep1Next = (e) => {
     e.preventDefault();
     setError("");
-
     if (!signupFirstName.trim() || !signupLastName.trim()) {
       setError("Please enter your first and last name.");
       return;
     }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!signupEmail.trim() || !emailRegex.test(signupEmail.trim())) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (!signupPhone.trim()) {
+      setError("Please enter your mobile phone number for borrowing notifications.");
+      return;
+    }
+    if (!googleAuthData) {
+      if (signupPassword.length < 8) {
+        setError("Password must be at least 8 characters long.");
+        return;
+      }
+      if (signupPassword !== signupConfirmPassword) {
+        setError("Passwords do not match. Please re-enter your password.");
+        return;
+      }
+    }
+    setSignupStep(2);
+  };
 
-    if (signupPassword.length < 8) {
-      setError("Password must be at least 8 characters long.");
+  const handleStep2Next = (e) => {
+    e.preventDefault();
+    setError("");
+    if (!signupAddressStreet.trim()) {
+      setError("Please enter your street address / subdivision in Cagayan de Oro City.");
+      return;
+    }
+    if (signupPatronType === "student" && !signupSchool.trim()) {
+      setError("Please specify your school in Cagayan de Oro City / Misamis Oriental.");
+      return;
+    }
+    setSignupStep(3);
+  };
+
+  const handleStep3Submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!signupIdNumber.trim()) {
+      setError(`Please enter your valid ${signupIdType === "national_id" ? "National ID (PhilSys)" : "Student ID"} number.`);
+      return;
+    }
+    if (!signupAgreementAccepted) {
+      setError("You must review and accept the Library Policies & Book Borrowing Agreement to continue.");
       return;
     }
 
-    if (signupPassword !== signupConfirmPassword) {
-      setError("Passwords do not match. Please re-enter your password.");
+    if (googleAuthData) {
+      setLoading(true);
+      try {
+        const fullCdoAddress = `${signupAddressStreet.trim()}, Barangay ${signupCdoBarangay}, Cagayan de Oro City`;
+        const response = await api.post("/auth/google-login", {
+          credential: googleAuthData.credential,
+          phone: signupPhone.trim(),
+          address: fullCdoAddress,
+          patronType: signupPatronType,
+          school: signupPatronType === "student" ? signupSchool.trim() : "",
+          yearLevel: signupPatronType === "student" ? signupYearLevel.trim() : "",
+          idType: signupIdType,
+          idNumber: signupIdNumber.trim(),
+          idPhoto: signupIdPhoto,
+          agreementAccepted: signupAgreementAccepted
+        });
+
+        const { token, user: registeredUser } = response.data;
+        login(registeredUser, token, true);
+        navigate("/patron", { replace: true });
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+          "Failed to complete Google patron registration. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -164,10 +285,20 @@ function Login({ overlay = false }) {
     setLoading(true);
 
     try {
+      const fullCdoAddress = `${signupAddressStreet.trim()}, Barangay ${signupCdoBarangay}, Cagayan de Oro City`;
       const response = await api.post("/auth/patron-register/verify", {
         email: signupEmail.trim(),
         code: signupCode.trim(),
-        password: signupPassword
+        password: signupPassword,
+        phone: signupPhone.trim(),
+        address: fullCdoAddress,
+        patronType: signupPatronType,
+        school: signupPatronType === "student" ? signupSchool.trim() : "",
+        yearLevel: signupPatronType === "student" ? signupYearLevel.trim() : "",
+        idType: signupIdType,
+        idNumber: signupIdNumber.trim(),
+        idPhoto: signupIdPhoto,
+        agreementAccepted: signupAgreementAccepted
       });
 
       const { token, user: registeredUser } = response.data;
@@ -259,6 +390,21 @@ function Login({ overlay = false }) {
         credential: credentialResponse.credential
       });
 
+      if (response.data.requiresVerification) {
+        const { googleUser } = response.data;
+        setGoogleAuthData(googleUser);
+        setSignupEmail(googleUser.email || "");
+        if (googleUser.name) {
+          const parts = googleUser.name.trim().split(" ");
+          setSignupFirstName(parts[0] || "");
+          setSignupLastName(parts.slice(1).join(" ") || "");
+        }
+        setIsSignUp(true);
+        setSignupStep(2); // Jump straight to CDO Residency step!
+        setSuccessMessage("Google account connected! Please confirm your CDO residency and ID verification details to complete your account.");
+        return;
+      }
+
       const { token, user: loggedUser } = response.data;
       login(loggedUser, token, true);
       navigate("/patron", { replace: true });
@@ -286,7 +432,7 @@ function Login({ overlay = false }) {
       aria-label={overlay ? (isSignUp ? "Library sign up" : "Library sign in") : undefined}
       onClick={overlay ? closeLogin : undefined}
     >
-      <div className="login-modal" onClick={(event) => event.stopPropagation()}>
+      <div className={`login-modal${isSignUp ? " login-modal-signup" : ""}`} onClick={(event) => event.stopPropagation()}>
         <button
           type="button"
           className="login-close-button"
@@ -313,102 +459,546 @@ function Login({ overlay = false }) {
           {!isForgotPassword ? (
             isSignUp ? (
               <>
-                <h2 className="login-title">Create Patron Account</h2>
+                {/* Step Progress Wizard Bar */}
+                <div className="signup-wizard-progress" role="progressbar" aria-valuenow={signupStep} aria-valuemin={1} aria-valuemax={googleAuthData ? 3 : 4}>
+                  <button
+                    type="button"
+                    className={`wizard-step-node ${signupStep >= 1 ? "active" : ""} ${signupStep > 1 || googleAuthData ? "completed" : ""}`}
+                    onClick={() => signupStep > 1 && setSignupStep(1)}
+                    disabled={signupStep === 1}
+                    title="Step 1: Account Details"
+                  >
+                    <div className="wizard-step-circle">
+                      {signupStep > 1 || googleAuthData ? <Check size={13} strokeWidth={3} /> : "1"}
+                    </div>
+                    <span className="wizard-step-label">{googleAuthData ? "Google Account" : "Account"}</span>
+                  </button>
+
+                  <div className={`wizard-step-line ${signupStep > 1 || googleAuthData ? "completed" : ""}`} />
+
+                  <button
+                    type="button"
+                    className={`wizard-step-node ${signupStep >= 2 ? "active" : ""} ${signupStep > 2 ? "completed" : ""}`}
+                    onClick={() => signupStep > 2 && setSignupStep(2)}
+                    disabled={signupStep <= 2}
+                    title="Step 2: CDO Residency"
+                  >
+                    <div className="wizard-step-circle">
+                      {signupStep > 2 ? <Check size={13} strokeWidth={3} /> : "2"}
+                    </div>
+                    <span className="wizard-step-label">Residency</span>
+                  </button>
+
+                  <div className={`wizard-step-line ${signupStep > 2 ? "completed" : ""}`} />
+
+                  <button
+                    type="button"
+                    className={`wizard-step-node ${signupStep >= 3 ? "active" : ""} ${signupStep > 3 ? "completed" : ""}`}
+                    onClick={() => signupStep > 3 && setSignupStep(3)}
+                    disabled={signupStep <= 3}
+                    title="Step 3: ID & Terms"
+                  >
+                    <div className="wizard-step-circle">
+                      {signupStep > 3 ? <Check size={13} strokeWidth={3} /> : "3"}
+                    </div>
+                    <span className="wizard-step-label">ID &amp; Terms</span>
+                  </button>
+
+                  {!googleAuthData && (
+                    <>
+                      <div className={`wizard-step-line ${signupStep >= 4 ? "completed" : ""}`} />
+
+                      <div className={`wizard-step-node ${signupStep === 4 ? "active" : ""}`} title="Step 4: Email Verification">
+                        <div className="wizard-step-circle">4</div>
+                        <span className="wizard-step-label">Verify</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Step Title & Subtitle */}
+                <h2 className="login-title">
+                  {signupStep === 1 && (googleAuthData ? "Patron Account Details" : "Create Patron Account")}
+                  {signupStep === 2 && "CDO Residency & Location"}
+                  {signupStep === 3 && "ID Verification & Policies"}
+                  {signupStep === 4 && "Verify Your Email"}
+                </h2>
+
                 <p className="login-description">
-                  Sign up to access the library catalog and manage your borrowed books. You can complete your patron profile after signing in.
+                  {signupStep === 1 && (googleAuthData ? "Step 1 of 3: Confirm your account details and mobile phone number." : "Step 1 of 4: Enter your basic contact information and create your password.")}
+                  {signupStep === 2 && (googleAuthData ? "Step 2 of 3: Confirm your residency or student enrollment within Cagayan de Oro City." : "Step 2 of 4: Confirm your residency or student enrollment within Cagayan de Oro City.")}
+                  {signupStep === 3 && (googleAuthData ? "Step 3 of 3: Provide your National ID or Student ID and accept the borrowing agreement." : "Step 3 of 4: Provide your National ID or Student ID and review library borrowing agreements.")}
+                  {signupStep === 4 && `Step 4 of 4: Enter the 6-digit confirmation code sent to ${signupEmail}. The code expires in 10 minutes.`}
                 </p>
 
                 {error && <div className="login-error" role="alert">{error}</div>}
+                {successMessage && <div className="login-success" role="status">{successMessage}</div>}
 
-                {signupStep === 1 ? (
-                  <form onSubmit={handleSignUp}>
-                    <label htmlFor="signup-first-name">First name</label>
-                    <input
-                      id="signup-first-name"
-                      type="text"
-                      placeholder="Enter your first name"
-                      value={signupFirstName}
-                      onChange={(e) => setSignupFirstName(e.target.value)}
-                      autoComplete="given-name"
-                      maxLength={80}
-                      required
-                      autoFocus
-                    />
+                {/* STEP 1: PERSONAL & CONTACT DETAILS */}
+                {signupStep === 1 && (
+                  <form onSubmit={handleStep1Next} className="signup-step-form">
+                    {googleAuthData && (
+                      <div className="google-patron-badge">
+                        <div className="google-patron-badge-left">
+                          <img
+                            src={googleAuthData.avatar || "/logo.webp"}
+                            alt="Google profile"
+                            className="google-patron-avatar"
+                          />
+                          <div>
+                            <span className="google-patron-tag">Connected with Google</span>
+                            <strong className="google-patron-email">{googleAuthData.email}</strong>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="google-patron-cancel"
+                          onClick={() => {
+                            setGoogleAuthData(null);
+                            setSignupPassword("");
+                            setSignupConfirmPassword("");
+                            setError("");
+                            setSuccessMessage("");
+                          }}
+                        >
+                          Change
+                        </button>
+                      </div>
+                    )}
 
-                    <label htmlFor="signup-last-name">Last name</label>
-                    <input
-                      id="signup-last-name"
-                      type="text"
-                      placeholder="Enter your last name"
-                      value={signupLastName}
-                      onChange={(e) => setSignupLastName(e.target.value)}
-                      autoComplete="family-name"
-                      maxLength={80}
-                      required
-                    />
-
-                    <label htmlFor="signup-email">Email address</label>
-                    <input
-                      id="signup-email"
-                      type="email"
-                      placeholder="name@example.com"
-                      value={signupEmail}
-                      onChange={(e) => setSignupEmail(e.target.value)}
-                      autoComplete="email"
-                      maxLength={254}
-                      required
-                    />
-
-                    <label htmlFor="signup-password">Password</label>
-                    <div className="password-wrapper">
-                      <input
-                        id="signup-password"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="At least 8 characters"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        autoComplete="new-password"
-                        maxLength={72}
-                        minLength={8}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                      >
-                        {showPassword ? "◉" : "◌"}
-                      </button>
+                    <div className="signup-row-2col">
+                      <div>
+                        <label htmlFor="signup-first-name">First name *</label>
+                        <input
+                          id="signup-first-name"
+                          type="text"
+                          placeholder="e.g. Maria"
+                          value={signupFirstName}
+                          onChange={(e) => setSignupFirstName(e.target.value)}
+                          autoComplete="given-name"
+                          maxLength={80}
+                          required
+                          autoFocus
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="signup-last-name">Last name *</label>
+                        <input
+                          id="signup-last-name"
+                          type="text"
+                          placeholder="e.g. Santos"
+                          value={signupLastName}
+                          onChange={(e) => setSignupLastName(e.target.value)}
+                          autoComplete="family-name"
+                          maxLength={80}
+                          required
+                        />
+                      </div>
                     </div>
-                    <p className="field-hint">Use 8–72 characters for your password.</p>
 
-                    <label htmlFor="signup-confirm-password">Confirm password</label>
-                    <input
-                      id="signup-confirm-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Re-enter your password"
-                      value={signupConfirmPassword}
-                      onChange={(e) => setSignupConfirmPassword(e.target.value)}
-                      autoComplete="new-password"
-                      maxLength={72}
-                      minLength={8}
-                      required
-                    />
+                    <div className="signup-row-2col">
+                      <div>
+                        <label htmlFor="signup-email">Email address *</label>
+                        <input
+                          id="signup-email"
+                          type="email"
+                          placeholder="name@example.com"
+                          value={signupEmail}
+                          onChange={(e) => setSignupEmail(e.target.value)}
+                          autoComplete="email"
+                          maxLength={254}
+                          readOnly={Boolean(googleAuthData)}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="signup-phone">Mobile Phone Number *</label>
+                        <input
+                          id="signup-phone"
+                          type="tel"
+                          placeholder="0917 123 4567"
+                          value={signupPhone}
+                          onChange={(e) => setSignupPhone(e.target.value)}
+                          autoComplete="tel"
+                          maxLength={20}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {!googleAuthData && (
+                      <div className="signup-row-2col">
+                        <div>
+                          <label htmlFor="signup-password">Password (min. 8 chars) *</label>
+                          <div className="password-wrapper">
+                            <input
+                              id="signup-password"
+                              type={showPassword ? "text" : "password"}
+                              placeholder="At least 8 characters"
+                              value={signupPassword}
+                              onChange={(e) => setSignupPassword(e.target.value)}
+                              autoComplete="new-password"
+                              maxLength={72}
+                              minLength={8}
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              aria-label={showPassword ? "Hide password" : "Show password"}
+                            >
+                              {showPassword ? "◉" : "◌"}
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <label htmlFor="signup-confirm-password">Confirm password *</label>
+                          <input
+                            id="signup-confirm-password"
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Re-enter your password"
+                            value={signupConfirmPassword}
+                            onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                            autoComplete="new-password"
+                            maxLength={72}
+                            minLength={8}
+                            required
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     <button
                       type="submit"
                       className="login-submit-btn full-width"
-                      disabled={loading}
+                      style={{ marginTop: "14px" }}
                     >
-                      {loading ? "Sending code..." : "Continue with Email"}
+                      Next: CDO Residency &rarr;
                     </button>
-                  </form>
-                ) : (
-                  <div className="signup-verification">
-                    <p className="login-description">
-                      Enter the 6-digit code sent to <strong>{signupEmail}</strong>. The code expires in 10 minutes.
+
+                    <p className="auth-switch">
+                      Already have an account?{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSignUp(false);
+                          setSignupStep(1);
+                          setGoogleAuthData(null);
+                          setError("");
+                          setSuccessMessage("");
+                        }}
+                      >
+                        Sign in
+                      </button>
                     </p>
-                    {successMessage && <div className="login-success" role="status">{successMessage}</div>}
+
+                    {!googleAuthData && (
+                      <>
+                        <div className="login-divider">
+                          <span>or sign up with Google</span>
+                        </div>
+
+                        <div className="google-button-wrapper">
+                          <GoogleLogin
+                            onSuccess={handleGoogleSuccess}
+                            onError={handleGoogleError}
+                            size="large"
+                            width="380"
+                            text="continue_with"
+                            shape="rectangular"
+                            logo_alignment="left"
+                            theme="outline"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </form>
+                )}
+
+                {/* STEP 2: CAGAYAN DE ORO RESIDENCY */}
+                {signupStep === 2 && (
+                  <form onSubmit={handleStep2Next} className="signup-step-form">
+                    {googleAuthData && (
+                      <div className="google-patron-badge">
+                        <div className="google-patron-badge-left">
+                          <img
+                            src={googleAuthData.avatar || "/logo.webp"}
+                            alt="Google profile"
+                            className="google-patron-avatar"
+                          />
+                          <div>
+                            <span className="google-patron-tag">Verified by Google</span>
+                            <strong className="google-patron-email">{googleAuthData.email}</strong>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="google-patron-cancel"
+                          onClick={() => {
+                            setGoogleAuthData(null);
+                            setSignupStep(1);
+                          }}
+                          title="Switch to standard account"
+                        >
+                          Change
+                        </button>
+                      </div>
+                    )}
+
+                    <label style={{ marginBottom: "6px", display: "block" }}>Patron Classification in CDO *</label>
+                    <div className="signup-patron-type-toggle">
+                      <label className="signup-type-option">
+                        <input
+                          type="radio"
+                          name="patronType"
+                          value="resident"
+                          checked={signupPatronType === "resident"}
+                          onChange={() => setSignupPatronType("resident")}
+                        />
+                        <span>CDO Resident</span>
+                      </label>
+                      <label className="signup-type-option">
+                        <input
+                          type="radio"
+                          name="patronType"
+                          value="student"
+                          checked={signupPatronType === "student"}
+                          onChange={() => setSignupPatronType("student")}
+                        />
+                        <span>Student in CDO</span>
+                      </label>
+                    </div>
+
+                    {signupPatronType === "student" && (
+                      <div className="signup-row-2col" style={{ marginTop: "8px" }}>
+                        <div>
+                          <label htmlFor="signup-school">School / University in CDO *</label>
+                          <input
+                            id="signup-school"
+                            type="text"
+                            placeholder="e.g. Xavier University, USTP, Liceo"
+                            value={signupSchool}
+                            onChange={(e) => setSignupSchool(e.target.value)}
+                            required
+                            autoFocus
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="signup-year-level">Year / Grade Level</label>
+                          <input
+                            id="signup-year-level"
+                            type="text"
+                            placeholder="e.g. 2nd Year College"
+                            value={signupYearLevel}
+                            onChange={(e) => setSignupYearLevel(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="signup-row-2col" style={{ marginTop: "8px" }}>
+                      <div>
+                        <label htmlFor="signup-barangay">CDO Barangay *</label>
+                        <select
+                          id="signup-barangay"
+                          value={signupCdoBarangay}
+                          onChange={(e) => setSignupCdoBarangay(e.target.value)}
+                          className="signup-select"
+                          required
+                        >
+                          {CDO_BARANGAYS.map((brgy) => (
+                            <option key={brgy} value={brgy}>{brgy}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="signup-street">Street Address / Subdivision *</label>
+                        <input
+                          id="signup-street"
+                          type="text"
+                          placeholder="e.g. 12th St., Nazareth"
+                          value={signupAddressStreet}
+                          onChange={(e) => setSignupAddressStreet(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="wizard-nav-row" style={{ marginTop: "16px" }}>
+                      <button
+                        type="button"
+                        className="wizard-btn-back"
+                        onClick={() => {
+                          setError("");
+                          setSignupStep(1);
+                        }}
+                      >
+                        &larr; Back
+                      </button>
+                      <button
+                        type="submit"
+                        className="login-submit-btn flex-1"
+                      >
+                        Next: ID Verification &rarr;
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* STEP 3: ID VERIFICATION & POLICY AGREEMENT */}
+                {signupStep === 3 && (
+                  <form onSubmit={handleStep3Submit} className="signup-step-form">
+                    {googleAuthData && (
+                      <div className="google-patron-badge">
+                        <div className="google-patron-badge-left">
+                          <img
+                            src={googleAuthData.avatar || "/logo.webp"}
+                            alt="Google profile"
+                            className="google-patron-avatar"
+                          />
+                          <div>
+                            <span className="google-patron-tag">Verified by Google</span>
+                            <strong className="google-patron-email">{googleAuthData.email}</strong>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="google-patron-cancel"
+                          onClick={() => {
+                            setGoogleAuthData(null);
+                            setSignupStep(1);
+                          }}
+                          title="Switch to standard account"
+                        >
+                          Change
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="signup-row-2col">
+                      <div>
+                        <label htmlFor="signup-id-type">Select ID Type *</label>
+                        <select
+                          id="signup-id-type"
+                          value={signupIdType}
+                          onChange={(e) => setSignupIdType(e.target.value)}
+                          className="signup-select"
+                          required
+                        >
+                          <option value="national_id">Philippine National ID (PhilSys)</option>
+                          <option value="student_id">Student ID (CDO School/University)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="signup-id-number">
+                          {signupIdType === "national_id" ? "PhilSys Card Number *" : "Student ID Number *"}
+                        </label>
+                        <input
+                          id="signup-id-number"
+                          type="text"
+                          placeholder={signupIdType === "national_id" ? "e.g. 1234-5678-9012-3456" : "e.g. 2024-00123"}
+                          value={signupIdNumber}
+                          onChange={(e) => setSignupIdNumber(e.target.value)}
+                          required
+                          autoFocus
+                        />
+                      </div>
+                    </div>
+
+                    {/* ID Photo Upload */}
+                    <div className="signup-id-upload-area">
+                      <label className="signup-upload-label">
+                        Upload ID Card Photo / Scanned Copy
+                      </label>
+                      <div className="signup-upload-box">
+                        <input
+                          type="file"
+                          id="id-upload-input"
+                          accept="image/*"
+                          onChange={handleIdPhotoUpload}
+                          style={{ display: "none" }}
+                        />
+                        {signupIdPhoto ? (
+                          <div className="signup-photo-preview-box">
+                            <img src={signupIdPhoto} alt="Uploaded ID preview" className="signup-photo-thumbnail" />
+                            <div className="signup-photo-info">
+                              <span className="signup-photo-name">{signupIdFileName || "ID Photo Attached"}</span>
+                              <span className="signup-photo-badge">Ready for Admin Review</span>
+                              <button
+                                type="button"
+                                className="signup-photo-remove"
+                                onClick={() => {
+                                  setSignupIdPhoto("");
+                                  setSignupIdFileName("");
+                                }}
+                              >
+                                Remove &amp; Choose Another
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <label htmlFor="id-upload-input" className="signup-upload-dropzone">
+                            <Upload size={22} color="#6F4E37" />
+                            <span className="upload-main-text">Click to upload photo of your {signupIdType === "national_id" ? "National ID" : "Student ID"}</span>
+                            <span className="upload-sub-text">PNG, JPG, or WEBP up to 8MB</span>
+                          </label>
+                        )}
+                      </div>
+                      <p className="field-hint">The Administrator will inspect your ID to confirm CDO residency before activating borrow privileges.</p>
+                    </div>
+
+                    {/* LIBRARY POLICY & BORROWING AGREEMENT */}
+                    <div className="signup-agreement-box">
+                      <label className="signup-checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={signupAgreementAccepted}
+                          onChange={(e) => setSignupAgreementAccepted(e.target.checked)}
+                          required
+                        />
+                        <span>
+                          I agree to the <strong>Capitol Public Library Policies &amp; Book Borrowing Agreement</strong>. I certify that I am a resident or student of CDO and details submitted are authentic.
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        className="signup-policy-link"
+                        onClick={() => setShowPolicyModal(true)}
+                      >
+                        <FileCheck size={14} />
+                        <span>Read Full Policy &amp; Agreement Terms</span>
+                      </button>
+                    </div>
+
+                    <div className="wizard-nav-row" style={{ marginTop: "16px" }}>
+                      <button
+                        type="button"
+                        className="wizard-btn-back"
+                        onClick={() => {
+                          setError("");
+                          setSignupStep(2);
+                        }}
+                      >
+                        &larr; Back
+                      </button>
+                      <button
+                        type="submit"
+                        className="login-submit-btn flex-1"
+                        disabled={loading || !signupAgreementAccepted}
+                      >
+                        {loading
+                          ? "Submitting for Review..."
+                          : googleAuthData
+                            ? "Complete Registration & Submit for Review →"
+                            : "Send Verification Code →"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* STEP 4: EMAIL CONFIRMATION CODE */}
+                {signupStep === 4 && (
+                  <div className="signup-verification">
                     <form onSubmit={handleVerifySignupCode}>
                       <label htmlFor="signup-code">Email confirmation code</label>
                       <input
@@ -437,13 +1027,13 @@ function Login({ overlay = false }) {
                         type="button"
                         className="back-to-login-link"
                         onClick={() => {
-                          setSignupStep(1);
+                          setSignupStep(3);
                           setSignupCode("");
                           setError("");
                           setSuccessMessage("");
                         }}
                       >
-                        Edit sign-up details
+                        &larr; Edit sign-up details
                       </button>
                       <button
                         type="button"
@@ -455,41 +1045,6 @@ function Login({ overlay = false }) {
                       </button>
                     </div>
                   </div>
-                )}
-
-                {signupStep === 1 && (
-                  <>
-                    <p className="auth-switch">
-                      Already have an account?{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSignUp(false);
-                          setError("");
-                          setSuccessMessage("");
-                        }}
-                      >
-                        Sign in
-                      </button>
-                    </p>
-
-                    <div className="login-divider">
-                      <span>or sign up with Google</span>
-                    </div>
-
-                    <div className="google-button-wrapper">
-                      <GoogleLogin
-                        onSuccess={handleGoogleSuccess}
-                        onError={handleGoogleError}
-                        size="large"
-                        width="380"
-                        text="continue_with"
-                        shape="rectangular"
-                        logo_alignment="left"
-                        theme="outline"
-                      />
-                    </div>
-                  </>
                 )}
               </>
             ) : (
@@ -745,6 +1300,13 @@ function Login({ overlay = false }) {
             )}
           </div>
         </div>
+
+        {/* Library Policies & Book Borrowing Agreement Modal */}
+        <LibraryAgreementModal
+          isOpen={showPolicyModal}
+          onClose={() => setShowPolicyModal(false)}
+          onAccept={() => setSignupAgreementAccepted(true)}
+        />
       </div>
   );
 }

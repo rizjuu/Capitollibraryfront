@@ -11,7 +11,10 @@ import {
   MapPin,
   GraduationCap,
   Home,
-  Building
+  Building,
+  Clock,
+  AlertCircle,
+  FileText
 } from "lucide-react";
 import { motion } from "framer-motion";
 import api from "../api";
@@ -163,6 +166,33 @@ function Profile({ showToast = () => {} }) {
               <div className="form-group"><label className="form-label">Membership Role</label><div className="form-readonly">Registered Patron</div></div>
               <div className="form-group"><label className="form-label">Account Status</label><div className="form-readonly" style={{ color: "var(--color-success)" }}><CheckCircle2 size={16} /> {currentAccount.status || "Active"}</div></div>
               <div className="form-group"><label className="form-label">Classification</label><div className="form-readonly">{profile.patronType === "student" ? "🎓 Student" : "🏡 Resident"}</div></div>
+              <div className="form-group">
+                <label className="form-label">CDO Verification Status</label>
+                <div className="form-readonly">
+                  {currentAccount.approvalStatus === "approved" ? (
+                    <span style={{ color: "#16a34a", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <CheckCircle2 size={16} /> CDO Verified Patron
+                    </span>
+                  ) : currentAccount.approvalStatus === "rejected" ? (
+                    <span style={{ color: "#dc2626", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <AlertCircle size={16} /> Verification Declined
+                    </span>
+                  ) : (
+                    <span style={{ color: "#d97706", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <Clock size={16} /> Pending Admin Approval
+                    </span>
+                  )}
+                </div>
+              </div>
+              {currentAccount.idType && (
+                <div className="form-group">
+                  <label className="form-label">ID Type &amp; Number</label>
+                  <div className="form-readonly" style={{ fontSize: "13px" }}>
+                    <ShieldCheck size={16} color="#2E5A27" />
+                    <span>{currentAccount.idType === "national_id" ? "National ID (PhilSys)" : "Student ID"}: {currentAccount.idNumber || "Provided"}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleSubmit}>

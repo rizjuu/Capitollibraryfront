@@ -14,7 +14,7 @@ import {
   Clock,
   CheckSquare,
   Search,
-  History,
+
   GraduationCap,
   Home,
   MapPin,
@@ -63,11 +63,16 @@ function PatronDashboard() {
   // Search & Limit States (remembered across tab switches)
   const [loansSearchQuery, setLoansSearchQuery] = usePersistentState("patron_loans_search", "");
   const [loansShowAll, setLoansShowAll] = useState(false);
+  const [loansSubTab, setLoansSubTab] = usePersistentState("patron_loans_subtab", "active"); // "active" | "history"
   const LOANS_PAGE_SIZE = 10;
 
   const [historySearchQuery, setHistorySearchQuery] = usePersistentState("patron_history_search", "");
   const [historyShowAll, setHistoryShowAll] = useState(false);
   const HISTORY_PAGE_SIZE = 10;
+
+  const [resHistorySearchQuery, setResHistorySearchQuery] = usePersistentState("patron_res_history_search", "");
+  const [resHistoryShowAll, setResHistoryShowAll] = useState(false);
+  const RES_HISTORY_PAGE_SIZE = 10;
 
   // First-access Patron Data Onboarding Popup Modal
   const [showProfileSetupModal, setShowProfileSetupModal] = useState(false);
@@ -194,6 +199,8 @@ function PatronDashboard() {
     socket.on("transaction:borrow", handlePatronLiveUpdate);
     socket.on("transaction:return", handlePatronLiveUpdate);
     socket.on("book:created", handlePatronLiveUpdate);
+    socket.on("book:locked", handlePatronLiveUpdate);
+    socket.on("book:unlocked", handlePatronLiveUpdate);
 
     return () => {
       socket.off("system:happening", handlePatronLiveUpdate);
@@ -203,8 +210,18 @@ function PatronDashboard() {
       socket.off("transaction:borrow", handlePatronLiveUpdate);
       socket.off("transaction:return", handlePatronLiveUpdate);
       socket.off("book:created", handlePatronLiveUpdate);
+      socket.off("book:locked", handlePatronLiveUpdate);
+      socket.off("book:unlocked", handlePatronLiveUpdate);
     };
   }, []);
+
+  // If the saved tab is "history" (legacy), redirect to "my-loans" and switch sub-tab
+  useEffect(() => {
+    if (activeTab === "history") {
+      setLoansSubTab("history");
+      setActiveTab("my-loans");
+    }
+  }, [activeTab]);
 
   // Helper validations for email and mobile phone number for SMS
   const isValidEmail = (email) => {
@@ -499,103 +516,97 @@ function PatronDashboard() {
               </div>
             </div>
 
-            <div className="overview-stats-grid">
-              <div className="overview-stat-card">
-                <div className="overview-card-left">
-                  <div className="overview-card-icon-box blue"><BookmarkCheck size={22} /></div>
-                  <div className="overview-card-info">
-                    <span className="overview-card-label">Currently borrowed</span>
-                    <span className="overview-card-value">{myStats.activeLoans}</span>
-                    <span className="overview-card-sub">Books checked out</span>
+            {/* CDO Residency & ID Verification Status Alert */}
+            {user?.approvalStatus === "pending" && (
+              <div
+                style={{
+                  backgroundColor: "rgba(245, 158, 11, 0.12)",
+                  border: "1.5px solid #F59E0B",
+                  borderRadius: "14px",
+                  padding: "16px 20px",
+                  marginBottom: "22px",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "14px",
+                  boxShadow: "0 4px 12px rgba(245, 158, 11, 0.08)"
+                }}
+              >
+                <div style={{ color: "#D97706", flexShrink: 0, marginTop: "2px" }}>
+                  <ShieldCheck size={26} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "4px" }}>
+                    <strong style={{ color: "#92400E", fontSize: "15px" }}>CDO Residency &amp; ID Verification Pending</strong>
+                    <span style={{ fontSize: "11px", fontWeight: 700, backgroundColor: "#FEF3C7", color: "#B45309", padding: "2px 8px", borderRadius: "10px", textTransform: "uppercase" }}>
+                      Under Admin Review
+                    </span>
+                  </div>
+                  <p style={{ margin: "0 0 6px", fontSize: "13.5px", color: "#78350F", lineHeight: "1.5" }}>
+                    Your patron registration has been received and is currently under review by the System Administrator to verify your Cagayan de Oro City residency and ID details.
+                  </p>
+                  <div style={{ fontSize: "12.5px", color: "#92400E", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <span>📖 You can explore the digital catalog freely. Book reservations and physical borrow privileges will unlock as soon as your account is approved.</span>
                   </div>
                 </div>
-                <div className="overview-card-indicator blue" />
               </div>
+            )}
 
-              <div className="overview-stat-card">
-                <div className="overview-card-left">
-                  <div className="overview-card-icon-box green"><CheckSquare size={22} /></div>
-                  <div className="overview-card-info">
-                    <span className="overview-card-label">Books returned</span>
-                    <span className="overview-card-value">{myStats.returnedCount}</span>
-                    <span className="overview-card-sub">All-time total</span>
+            {user?.approvalStatus === "rejected" && (
+              <div
+                style={{
+                  backgroundColor: "rgba(239, 68, 68, 0.1)",
+                  border: "1.5px solid #EF4444",
+                  borderRadius: "14px",
+                  padding: "16px 20px",
+                  marginBottom: "22px",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "14px",
+                  boxShadow: "0 4px 12px rgba(239, 68, 68, 0.08)"
+                }}
+              >
+                <div style={{ color: "#DC2626", flexShrink: 0, marginTop: "2px" }}>
+                  <AlertCircle size={26} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "4px" }}>
+                    <strong style={{ color: "#991B1B", fontSize: "15px" }}>Verification Declined</strong>
+                    <span style={{ fontSize: "11px", fontWeight: 700, backgroundColor: "#FEE2E2", color: "#B91C1C", padding: "2px 8px", borderRadius: "10px", textTransform: "uppercase" }}>
+                      Action Required
+                    </span>
+                  </div>
+                  <p style={{ margin: "0 0 6px", fontSize: "13.5px", color: "#7F1D1D", lineHeight: "1.5" }}>
+                    {user?.rejectionReason || "Proof of Cagayan de Oro residency or ID verification requirements were not met."}
+                  </p>
+                  <div style={{ fontSize: "12.5px", color: "#991B1B" }}>
+                    Please visit the library reception desk at the Capitol Compound or update your profile with a clear PhilSys National ID or Student ID.
                   </div>
                 </div>
-                <div className="overview-card-indicator green" />
               </div>
+            )}
 
-              <div className="overview-stat-card">
-                <div className="overview-card-left">
-                  <div className="overview-card-icon-box amber"><Clock size={22} /></div>
-                  <div className="overview-card-info">
-                    <span className="overview-card-label">Next due date</span>
-                    <span className="overview-card-value" style={{ fontSize: "20px" }}>{nextDueLabel}</span>
-                    <span className="overview-card-sub">{nextDueSub}</span>
-                  </div>
-                </div>
-                <div className="overview-card-indicator amber" />
-              </div>
-
-              <div className="overview-stat-card">
-                <div className="overview-card-left">
-                  <div className="overview-card-icon-box teal"><BookOpen size={22} /></div>
-                  <div className="overview-card-info">
-                    <span className="overview-card-label">Catalog available</span>
-                    <span className="overview-card-value">{availableBookCount}</span>
-                    <span className="overview-card-sub">{loadingBooks ? "Loading catalog..." : "Ready to borrow"}</span>
-                  </div>
-                </div>
-                <div className="overview-card-indicator teal" />
-              </div>
-            </div>
-
-            <div className="overview-charts-grid patron-availability-grid">
-              <section className="overview-chart-card">
-                <div className="overview-chart-header">
-                  <div className="overview-chart-icon-box green"><BookCheck size={16} /></div>
-                  <h3 className="overview-chart-title">Book Availability Status</h3>
-                </div>
-                <div className="overview-chart-body">
-                  <div className="patron-availability-bars">
-                  {bookAvailabilityData.map((item) => (
-                    <div key={item.label} className="patron-availability-row">
-                      <div className="patron-availability-meta">
-                        <span className="patron-availability-label">
-                          <span className="overview-legend-dot" style={{ backgroundColor: item.color }} />
-                          {item.label}
-                        </span>
-                        <span className="patron-availability-count">{item.value}</span>
-                      </div>
-                      <div
-                        className="patron-availability-track"
-                        role="meter"
-                        aria-label={`${item.label} books`}
-                        aria-valuemin={0}
-                        aria-valuemax={Math.max(bookAvailabilityTotal, 1)}
-                        aria-valuenow={item.value}
-                      >
-                        <div
-                          className="patron-availability-fill"
-                          style={{
-                            width: `${bookAvailabilityTotal ? (item.value / bookAvailabilityTotal) * 100 : 0}%`,
-                            backgroundColor: item.color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  </div>
-                </div>
-              </section>
-            </div>
-
+            {/* PRIORITIZED: My Currently Borrowed Books */}
             <div className="dashboard-grid-layout patron-loans-layout">
-              {/* Left Column: Active Loans */}
+              {/* Active Loans */}
               <div className="recent-transactions-card">
                 <div className="card-header-row">
-                  <div>
-                    <h3 className="card-header-title">My Currently Borrowed Books</h3>
-                    <p className="card-header-sub">Items currently checked out to your account</p>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        <h3 className="card-header-title">My Currently Borrowed Books</h3>
+                        <span style={{
+                          fontSize: "12px",
+                          fontWeight: "700",
+                          backgroundColor: myLoans.length > 0 ? "rgba(59, 130, 246, 0.15)" : "rgba(0, 0, 0, 0.05)",
+                          color: myLoans.length > 0 ? "#1D4ED8" : "var(--text-muted)",
+                          padding: "2px 8px",
+                          borderRadius: "10px"
+                        }}>
+                          {myLoans.length} Active
+                        </span>
+                      </div>
+                      <p className="card-header-sub">Items currently checked out to your account</p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -657,7 +668,73 @@ function PatronDashboard() {
                   </table>
                 </div>
               </div>
+            </div>
 
+            {/* Overview Stats (Non-redundant: Books returned & Catalog available) */}
+            <div className="overview-stats-grid">
+              <div className="overview-stat-card">
+                <div className="overview-card-left">
+                  <div className="overview-card-icon-box green"><CheckSquare size={22} /></div>
+                  <div className="overview-card-info">
+                    <span className="overview-card-label">Books returned</span>
+                    <span className="overview-card-value">{myStats.returnedCount}</span>
+                    <span className="overview-card-sub">All-time total</span>
+                  </div>
+                </div>
+                <div className="overview-card-indicator green" />
+              </div>
+
+              <div className="overview-stat-card">
+                <div className="overview-card-left">
+                  <div className="overview-card-icon-box teal"><BookOpen size={22} /></div>
+                  <div className="overview-card-info">
+                    <span className="overview-card-label">Catalog available</span>
+                    <span className="overview-card-value">{availableBookCount}</span>
+                    <span className="overview-card-sub">{loadingBooks ? "Loading catalog..." : "Ready to borrow"}</span>
+                  </div>
+                </div>
+                <div className="overview-card-indicator teal" />
+              </div>
+            </div>
+
+            <div className="overview-charts-grid patron-availability-grid">
+              <section className="overview-chart-card">
+                <div className="overview-chart-header">
+                  <div className="overview-chart-icon-box green"><BookCheck size={16} /></div>
+                  <h3 className="overview-chart-title">Book Availability Status</h3>
+                </div>
+                <div className="overview-chart-body">
+                  <div className="patron-availability-bars">
+                  {bookAvailabilityData.map((item) => (
+                    <div key={item.label} className="patron-availability-row">
+                      <div className="patron-availability-meta">
+                        <span className="patron-availability-label">
+                          <span className="overview-legend-dot" style={{ backgroundColor: item.color }} />
+                          {item.label}
+                        </span>
+                        <span className="patron-availability-count">{item.value}</span>
+                      </div>
+                      <div
+                        className="patron-availability-track"
+                        role="meter"
+                        aria-label={`${item.label} books`}
+                        aria-valuemin={0}
+                        aria-valuemax={Math.max(bookAvailabilityTotal, 1)}
+                        aria-valuenow={item.value}
+                      >
+                        <div
+                          className="patron-availability-fill"
+                          style={{
+                            width: `${bookAvailabilityTotal ? (item.value / bookAvailabilityTotal) * 100 : 0}%`,
+                            backgroundColor: item.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                  </div>
+                </div>
+              </section>
             </div>
           </motion.div>
         )}
@@ -676,7 +753,7 @@ function PatronDashboard() {
         )}
 
         {/* ======================================================== */}
-        {/* PATRON: My Reservations & Waiting List Tab               */}
+        {/* PATRON: Holds & Reservations Tab                         */}
         {/* ======================================================== */}
         {activeTab === "my-reservations" && (() => {
           const readyHolds = myReservations.filter((r) => r.status === "ready");
@@ -692,6 +769,18 @@ function PatronDashboard() {
             });
           };
 
+          const query = resHistorySearchQuery.trim().toLowerCase();
+          const filteredPast = query
+            ? pastHolds.filter((h) => {
+                const title = (h.book?.title || "").toLowerCase();
+                const barcode = (h.book?.barcode || "").toLowerCase();
+                return title.includes(query) || barcode.includes(query);
+              })
+            : pastHolds;
+
+          const visiblePast = resHistoryShowAll ? filteredPast : filteredPast.slice(0, RES_HISTORY_PAGE_SIZE);
+          const hasMorePast = filteredPast.length > RES_HISTORY_PAGE_SIZE;
+
           return (
             <motion.div
               className="dashboard-shell"
@@ -703,10 +792,10 @@ function PatronDashboard() {
                 <div>
                   <h1 className="page-title" style={{ display: "flex", alignItems: "center", gap: "10px", margin: 0 }}>
                     <CalendarCheck size={28} style={{ color: "var(--color-primary)" }} />
-                    My Reservations & Waiting List
+                    Holds & Reservations
                   </h1>
                   <p className="page-subtitle" style={{ margin: "4px 0 0" }}>
-                    Track your active book holds, scheduled pickup dates, and waiting list queue positions.
+                    Track your active book holds, scheduled pickups, and waiting list queue.
                   </p>
                 </div>
 
@@ -737,37 +826,37 @@ function PatronDashboard() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", marginBottom: "24px" }}>
                 <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "12px", padding: "16px 20px" }}>
                   <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", letterSpacing: "0.5px" }}>
-                    Ready for Pickup (Priority Hold)
+                    Ready for Pickup
                   </span>
                   <div style={{ fontSize: "28px", fontWeight: 800, color: readyHolds.length > 0 ? "#15803d" : "var(--text-primary)", marginTop: "4px" }}>
                     {readyHolds.length}
                   </div>
                   <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    Visit the library desk on your scheduled date
+                    Available at the circulation desk
                   </span>
                 </div>
 
                 <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "12px", padding: "16px 20px" }}>
                   <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", letterSpacing: "0.5px" }}>
-                    In Waiting List Queue
+                    In Waiting List
                   </span>
                   <div style={{ fontSize: "28px", fontWeight: 800, color: waitingHolds.length > 0 ? "#2563eb" : "var(--text-primary)", marginTop: "4px" }}>
                     {waitingHolds.length}
                   </div>
                   <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    Auto-promotes when previous borrower returns
+                    Queued for next available copy
                   </span>
                 </div>
 
                 <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "12px", padding: "16px 20px" }}>
                   <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", letterSpacing: "0.5px" }}>
-                    Library Hours & Policy
+                    Desk Pickup Hours
                   </span>
                   <div style={{ fontSize: "14px", fontWeight: 700, color: "var(--color-primary)", marginTop: "6px" }}>
                     8:00 AM – 5:00 PM (Mon–Fri)
                   </div>
                   <span style={{ fontSize: "11.5px", color: "var(--text-muted)", display: "block", marginTop: "2px" }}>
-                    Unclaimed books transfer after 5:00 PM on pickup date
+                    Monday to Friday (except holidays)
                   </span>
                 </div>
               </div>
@@ -789,7 +878,7 @@ function PatronDashboard() {
                 >
                   <CalendarCheck size={48} style={{ color: "var(--text-muted)", margin: "0 auto 16px", opacity: 0.6 }} />
                   <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 8px" }}>
-                    No Active Holds or Waiting List Entries
+                    No Active Holds
                   </h3>
                   <p style={{ fontSize: "14px", color: "var(--text-muted)", maxWidth: "460px", margin: "0 auto 20px" }}>
                     You don't have any books reserved right now. Explore our catalog to place a hold on available books or join the queue for popular titles.
@@ -808,9 +897,9 @@ function PatronDashboard() {
                   {/* 1. READY FOR PICKUP HOLDS */}
                   {readyHolds.length > 0 && (
                     <div>
-                      <h3 style={{ fontSize: "17px", fontWeight: 800, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
-                        <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#16a34a", display: "inline-block" }} />
-                        Ready for Pickup at Library Desk ({readyHolds.length})
+                      <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "8px", margin: "0 0 14px" }}>
+                        <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#16a34a", display: "inline-block" }} />
+                        Ready for Pickup ({readyHolds.length})
                       </h3>
 
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: "16px" }}>
@@ -821,13 +910,13 @@ function PatronDashboard() {
                               key={res.id || res._id}
                               style={{
                                 background: "var(--bg-surface)",
-                                border: "2px solid rgba(34, 197, 94, 0.4)",
+                                border: "1px solid rgba(34, 197, 94, 0.4)",
                                 borderRadius: "14px",
                                 padding: "18px",
                                 display: "flex",
                                 flexDirection: "column",
                                 gap: "14px",
-                                boxShadow: "0 4px 12px rgba(0,0,0,0.04)"
+                                boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
                               }}
                             >
                               <div style={{ display: "flex", gap: "14px" }}>
@@ -846,7 +935,7 @@ function PatronDashboard() {
 
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                   <span className="status-pill active" style={{ fontSize: "11px", padding: "2px 8px", background: "rgba(34, 197, 94, 0.12)", color: "#16a34a", borderColor: "rgba(34, 197, 94, 0.3)" }}>
-                                    Position #1 • Ready for Pickup
+                                    <span className="status-pill-dot" /> Ready for Pickup
                                   </span>
                                   <h4 style={{ margin: "6px 0 2px", fontSize: "15px", fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.3 }}>
                                     {book.title || "Library Book"}
@@ -864,18 +953,23 @@ function PatronDashboard() {
 
                               {/* Pickup date & deadline info */}
                               <div style={{ background: "var(--bg-base)", border: "1px solid var(--border-subtle)", borderRadius: "10px", padding: "12px" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
-                                  <span style={{ color: "var(--text-muted)" }}>📅 Scheduled Pickup:</span>
-                                  <strong style={{ color: "var(--text-primary)" }}>{formatDateShort(res.pickupDate)}</strong>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px", marginBottom: "4px" }}>
+                                  <span style={{ color: "var(--text-muted)" }}>Scheduled Pickup:</span>
+                                  <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                    <strong style={{ color: "var(--text-primary)" }}>{formatDateShort(res.pickupDate)}</strong>
+                                    <span style={{ fontSize: "10px", background: "rgba(34, 197, 94, 0.12)", color: "#16a34a", padding: "1px 6px", borderRadius: "4px", fontWeight: 700 }}>
+                                      🔒 Date Locked
+                                    </span>
+                                  </span>
                                 </div>
                                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", marginBottom: "6px" }}>
-                                  <span style={{ color: "var(--text-muted)" }}>⏰ Time Window:</span>
-                                  <span style={{ color: "var(--text-secondary)" }}>{res.pickupTime || "8:00 AM - 5:00 PM"}</span>
+                                  <span style={{ color: "var(--text-muted)" }}>Pickup Hours:</span>
+                                  <span style={{ color: "var(--text-secondary)" }}>{res.pickupTime || "8:00 AM – 5:00 PM"}</span>
                                 </div>
                                 <div style={{ fontSize: "11.5px", color: "#d97706", display: "flex", alignItems: "flex-start", gap: "5px", lineHeight: 1.4, borderTop: "1px dashed var(--border-subtle)", paddingTop: "6px" }}>
                                   <AlertCircle size={13} style={{ flexShrink: 0, marginTop: "2px" }} />
                                   <span>
-                                    Unclaimed hold automatically transfers to waiting list after 5:00 PM on pickup date.
+                                    Holds expire at 5:00 PM on your scheduled pickup date.
                                   </span>
                                 </div>
                               </div>
@@ -885,9 +979,9 @@ function PatronDashboard() {
                                 className="btn btn-secondary"
                                 onClick={() => handleCancelReservation(res.id || res._id, book.title)}
                                 disabled={cancellingResId === (res.id || res._id)}
-                                style={{ width: "100%", justifyContent: "center", fontSize: "13px", padding: "8px" }}
+                                style={{ width: "100%", justifyContent: "center", fontSize: "12.5px", padding: "8px" }}
                               >
-                                {cancellingResId === (res.id || res._id) ? "Cancelling..." : "Cancel Reservation"}
+                                {cancellingResId === (res.id || res._id) ? "Cancelling..." : "Cancel Hold"}
                               </button>
                             </div>
                           );
@@ -899,9 +993,9 @@ function PatronDashboard() {
                   {/* 2. IN WAITING LIST */}
                   {waitingHolds.length > 0 && (
                     <div>
-                      <h3 style={{ fontSize: "17px", fontWeight: 800, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
-                        <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#3b82f6", display: "inline-block" }} />
-                        In Waiting List Queue ({waitingHolds.length})
+                      <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "8px", margin: "0 0 14px" }}>
+                        <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#3b82f6", display: "inline-block" }} />
+                        Waiting List ({waitingHolds.length})
                       </h3>
 
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: "16px" }}>
@@ -917,7 +1011,8 @@ function PatronDashboard() {
                                 padding: "18px",
                                 display: "flex",
                                 flexDirection: "column",
-                                gap: "14px"
+                                gap: "14px",
+                                boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
                               }}
                             >
                               <div style={{ display: "flex", gap: "14px" }}>
@@ -949,12 +1044,12 @@ function PatronDashboard() {
                               </div>
 
                               <div style={{ background: "var(--bg-base)", border: "1px solid var(--border-subtle)", borderRadius: "10px", padding: "12px", fontSize: "12.5px" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                                  <span style={{ color: "var(--text-muted)" }}>Estimated Pickup:</span>
-                                  <strong style={{ color: "var(--text-primary)" }}>{formatDateShort(res.pickupDate)}</strong>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                                  <span style={{ color: "var(--text-muted)" }}>Est. Available Pickup:</span>
+                                  <strong style={{ color: "#2563eb" }}>{formatDateShort(res.pickupDate)}</strong>
                                 </div>
                                 <p style={{ margin: 0, fontSize: "11.5px", color: "var(--text-muted)", lineHeight: 1.4 }}>
-                                  You are in line. Once earlier holds finish, this book will automatically transfer to you and you will receive an SMS reminder.
+                                  Scheduled after earlier locked holds. You will receive an instant SMS notice when the book is ready at the counter.
                                 </p>
                               </div>
 
@@ -963,9 +1058,9 @@ function PatronDashboard() {
                                 className="btn btn-secondary"
                                 onClick={() => handleCancelReservation(res.id || res._id, book.title)}
                                 disabled={cancellingResId === (res.id || res._id)}
-                                style={{ width: "100%", justifyContent: "center", fontSize: "13px", padding: "8px" }}
+                                style={{ width: "100%", justifyContent: "center", fontSize: "12.5px", padding: "8px" }}
                               >
-                                {cancellingResId === (res.id || res._id) ? "Leaving..." : "Leave Waiting List"}
+                                {cancellingResId === (res.id || res._id) ? "Leaving..." : "Leave Queue"}
                               </button>
                             </div>
                           );
@@ -973,48 +1068,139 @@ function PatronDashboard() {
                       </div>
                     </div>
                   )}
+                </div>
+              )}
 
-                  {/* 3. PAST COMPLETED / CANCELLED / EXPIRED RESERVATIONS */}
-                  {pastHolds.length > 0 && (
-                    <div style={{ marginTop: "12px" }}>
-                      <h4 style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-muted)", marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                        Past Reservation History ({pastHolds.length})
-                      </h4>
-                      <div className="table-container" style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "12px" }}>
-                        <table className="custom-table" style={{ width: "100%", fontSize: "13px" }}>
-                          <thead>
-                            <tr>
-                              <th>Book Title</th>
-                              <th>Pickup Date</th>
-                              <th>Status</th>
-                              <th>Resolution Date</th>
+              {/* 3. PAST RESERVATION HISTORY */}
+              {pastHolds.length > 0 && (
+                <div className="recent-transactions-card" style={{ marginTop: "28px" }}>
+                  <div className="card-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", padding: "16px 20px", borderBottom: "1px solid var(--border)" }}>
+                    <h3 className="card-header-title" style={{ margin: 0, fontSize: "16px", fontWeight: "700" }}>
+                      Reservation History ({pastHolds.length})
+                    </h3>
+                    <div style={{ position: "relative", minWidth: "220px", maxWidth: "340px", flex: 1 }}>
+                      <Search
+                        size={16}
+                        style={{
+                          position: "absolute",
+                          left: "12px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          color: "var(--text-muted)",
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <input
+                        type="text"
+                        className="form-input"
+                        style={{
+                          paddingLeft: "36px",
+                          height: "38px",
+                          fontSize: "13px",
+                          borderRadius: "10px",
+                          width: "100%",
+                        }}
+                        placeholder="Search history by title..."
+                        value={resHistorySearchQuery}
+                        onChange={(e) => {
+                          setResHistorySearchQuery(e.target.value);
+                          setResHistoryShowAll(false);
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="table-container">
+                    <table className="ui-table">
+                      <thead>
+                        <tr>
+                          <th>BOOK TITLE</th>
+                          <th>SCHEDULED PICKUP</th>
+                          <th>STATUS</th>
+                          <th>DATE RESOLVED</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visiblePast.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} style={{ textAlign: "center", padding: "24px", color: "var(--text-muted)" }}>
+                              {query ? `No history records matching "${resHistorySearchQuery}"` : "No past reservation history."}
+                            </td>
+                          </tr>
+                        ) : (
+                          visiblePast.map((h) => (
+                            <tr key={h.id || h._id}>
+                              <td className="book-title-cell">{(h.book && h.book.title) || "Book"}</td>
+                              <td>{formatDateShort(h.pickupDate)}</td>
+                              <td>
+                                <span
+                                  className={`status-pill ${
+                                    h.status === "fulfilled" ? "active" : h.status === "expired" ? "overdue" : "returned"
+                                  }`}
+                                >
+                                  <span className="status-pill-dot" />
+                                  {h.status === "fulfilled"
+                                    ? "Borrowed"
+                                    : h.status === "expired"
+                                    ? "Expired"
+                                    : "Cancelled"}
+                                </span>
+                              </td>
+                              <td style={{ color: "var(--text-muted)" }}>
+                                {formatDateShort(h.fulfilledAt || h.cancelledAt || h.expiredAt || h.updatedAt)}
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {pastHolds.map((h) => (
-                              <tr key={h.id || h._id}>
-                                <td style={{ fontWeight: 600 }}>{(h.book && h.book.title) || "Book"}</td>
-                                <td>{formatDateShort(h.pickupDate)}</td>
-                                <td>
-                                  <span
-                                    className={`status-pill ${
-                                      h.status === "fulfilled" ? "active" : "overdue"
-                                    }`}
-                                    style={{ fontSize: "11px", padding: "2px 8px" }}
-                                  >
-                                    {h.status === "fulfilled"
-                                      ? "Borrowed"
-                                      : h.status === "expired"
-                                      ? "Expired (Auto-transferred)"
-                                      : "Cancelled"}
-                                  </span>
-                                </td>
-                                <td>{formatDateShort(h.fulfilledAt || h.cancelledAt || h.expiredAt || h.updatedAt)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {filteredPast.length > 0 && (
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "12px 18px",
+                      fontSize: "12.5px",
+                      color: "var(--text-muted)",
+                      borderTop: "1px solid var(--border)",
+                    }}>
+                      <span>
+                        Showing {visiblePast.length} of {filteredPast.length} record{filteredPast.length !== 1 ? "s" : ""}
+                        {query && ` (filtered)`}
+                      </span>
+                      {hasMorePast && (
+                        <button
+                          type="button"
+                          onClick={() => setResHistoryShowAll((prev) => !prev)}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            color: "var(--color-primary)",
+                            fontWeight: 700,
+                            fontSize: "12.5px",
+                            padding: "4px 8px",
+                            borderRadius: "6px",
+                          }}
+                        >
+                          {resHistoryShowAll ? (
+                            <>
+                              <ChevronUp size={14} />
+                              Show Less
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown size={14} />
+                              Show All ({filteredPast.length})
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1025,7 +1211,7 @@ function PatronDashboard() {
 
 
 
-        {activeTab === "my-loans" && (
+        {(activeTab === "my-loans" || activeTab === "history") && (
           <div className="dashboard-shell">
             <div className="page-title-row">
               <div>
@@ -1033,10 +1219,96 @@ function PatronDashboard() {
                   <BookmarkCheck size={28} style={{ color: "var(--color-primary)" }} />
                   My Borrowed Books
                 </h1>
-                <p className="page-subtitle">Detailed list of items currently checked out to your account.</p>
+                <p className="page-subtitle">Track your currently checked-out items and past borrowing records.</p>
               </div>
             </div>
 
+            {/* Sub-tab switcher */}
+            <div style={{
+              display: "flex",
+              gap: "4px",
+              padding: "4px",
+              background: "var(--bg-elevated, #f0ebe4)",
+              borderRadius: "12px",
+              marginBottom: "20px",
+              width: "fit-content",
+            }}>
+              <button
+                type="button"
+                onClick={() => { setLoansSubTab("active"); if (activeTab === "history") setActiveTab("my-loans"); }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "8px 18px",
+                  borderRadius: "10px",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "13.5px",
+                  fontWeight: loansSubTab === "active" ? 700 : 500,
+                  color: loansSubTab === "active" ? "#fff" : "var(--text-secondary)",
+                  background: loansSubTab === "active" ? "var(--color-primary)" : "transparent",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                <BookCheck size={15} />
+                Currently Borrowed
+                <span style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: "20px",
+                  height: "20px",
+                  padding: "0 6px",
+                  borderRadius: "10px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  background: loansSubTab === "active" ? "rgba(255,255,255,0.25)" : "var(--border)",
+                  color: loansSubTab === "active" ? "#fff" : "var(--text-muted)",
+                }}>
+                  {myLoans.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setLoansSubTab("history"); if (activeTab === "history") setActiveTab("my-loans"); }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "8px 18px",
+                  borderRadius: "10px",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "13.5px",
+                  fontWeight: loansSubTab === "history" ? 700 : 500,
+                  color: loansSubTab === "history" ? "#fff" : "var(--text-secondary)",
+                  background: loansSubTab === "history" ? "var(--color-primary)" : "transparent",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                <Clock size={15} />
+                Borrowing History
+                <span style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: "20px",
+                  height: "20px",
+                  padding: "0 6px",
+                  borderRadius: "10px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  background: loansSubTab === "history" ? "rgba(255,255,255,0.25)" : "var(--border)",
+                  color: loansSubTab === "history" ? "#fff" : "var(--text-muted)",
+                }}>
+                  {myHistory.length}
+                </span>
+              </button>
+            </div>
+
+            {/* Currently Borrowed sub-tab */}
+            {loansSubTab === "active" && (
             <div className="recent-transactions-card">
               <div className="card-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", padding: "16px 20px", borderBottom: "1px solid var(--border)" }}>
                 <h3 className="card-header-title" style={{ margin: 0, fontSize: "16px", fontWeight: "700" }}>
@@ -1193,21 +1465,10 @@ function PatronDashboard() {
                 );
               })()}
             </div>
-          </div>
-        )}
+            )}
 
-        {activeTab === "history" && (
-          <div className="dashboard-shell">
-            <div className="page-title-row">
-              <div>
-                <h1 className="page-title">
-                  <History size={28} style={{ color: "var(--color-primary)" }} />
-                  Borrowing History
-                </h1>
-                <p className="page-subtitle">Your past library checkouts and returns record.</p>
-              </div>
-            </div>
-
+            {/* Borrowing History sub-tab */}
+            {loansSubTab === "history" && (
             <div className="recent-transactions-card">
               <div className="card-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", padding: "16px 20px", borderBottom: "1px solid var(--border)" }}>
                 <h3 className="card-header-title" style={{ margin: 0, fontSize: "16px", fontWeight: "700" }}>
@@ -1360,6 +1621,8 @@ function PatronDashboard() {
                 );
               })()}
             </div>
+            )}
+
           </div>
         )}
 

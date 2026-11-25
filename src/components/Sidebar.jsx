@@ -1,29 +1,8 @@
-import { X, LogOut } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
 import { getSidebarCategories } from "../utils/navigationConfig";
 
 export default function Sidebar({ activeTab, onTabChange, isOpen, onClose }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login", { replace: true });
-  };
-
-  const getInitials = (name) => {
-    if (!name) return "P";
-    const parts = name.trim().split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
-
   const categories = getSidebarCategories();
-
-  const displayName = user?.name || "Library Patron";
 
   return (
     <aside className={`sidebar ${isOpen ? "mobile-open" : ""}`}>
@@ -83,44 +62,6 @@ export default function Sidebar({ activeTab, onTabChange, isOpen, onClose }) {
           </div>
         ))}
       </nav>
-
-      <div className="sidebar-divider" />
-
-      {/* User profile footer info */}
-      <div className="sidebar-footer-info" style={{ justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", overflow: "hidden" }}>
-          <div className="sidebar-user-avatar">{getInitials(displayName)}</div>
-          <div className="sidebar-user-details" style={{ overflow: "hidden" }}>
-            <span className="sidebar-user-name" style={{ textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
-              {displayName}
-            </span>
-
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          title="Sign Out"
-          aria-label="Sign Out"
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "var(--palette-beige, #DCC7AA)",
-            cursor: "pointer",
-            padding: "6px",
-            borderRadius: "6px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.2s",
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "#ef4444")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "var(--palette-beige, #DCC7AA)")}
-        >
-          <LogOut size={18} />
-        </button>
-      </div>
     </aside>
   );
 }

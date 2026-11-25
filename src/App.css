@@ -297,6 +297,12 @@
   gap: 10px;
   margin-top: 8px;
   flex-shrink: 0;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.sidebar-footer-info:hover {
+  background: rgba(255, 253, 247, 0.1);
+  border-color: rgba(255, 253, 247, 0.16);
 }
 
 .sidebar-user-avatar {
@@ -780,6 +786,7 @@
 
 .dashboard-grid-layout.patron-loans-layout {
   grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 24px;
 }
 
 .recent-transactions-card {
@@ -2220,13 +2227,13 @@ select option,
 }
 
 /* ============================================
-   OVERVIEW STATS ROW (4 METRIC CARDS)
+   OVERVIEW STATS ROW (PATRON METRIC CARDS)
    ============================================ */
 .overview-stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .overview-stat-card {
@@ -3339,4 +3346,70 @@ body,
   .header-page-name {
     max-width: 110px !important;
   }
+}
+
+/* ========================================================
+   Library System Settings Modal & Switch Styles
+   ======================================================== */
+.settings-toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.settings-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.settings-toggle-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--border, #e2e8f0);
+  border-radius: 9999px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.settings-toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.settings-toggle-switch input:checked + .settings-toggle-slider {
+  background-color: var(--color-primary, #633C1A);
+}
+
+.settings-toggle-switch input:focus + .settings-toggle-slider {
+  box-shadow: 0 0 1px var(--color-primary, #633C1A);
+}
+
+.settings-toggle-switch input:checked + .settings-toggle-slider:before {
+  transform: translateX(22px);
+}
+
+/* Large accessible reading text setting */
+body.accessible-large-text {
+  font-size: 17px !important;
+}
+
+body.accessible-large-text p,
+body.accessible-large-text span,
+body.accessible-large-text td,
+body.accessible-large-text li {
+  font-size: 1.05em !important;
+  line-height: 1.6 !important;
 }
