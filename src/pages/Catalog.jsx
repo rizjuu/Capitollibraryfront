@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Info,
   Lock,
+  ShieldCheck,
 } from "lucide-react";
 import api from "../api";
 import { useAuth } from "../context/AuthContext";
