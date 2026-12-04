@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   ShieldCheck,
@@ -6,15 +7,34 @@ import {
   FileText,
   AlertCircle,
   CheckCircle2,
-  Clock,
-  MapPin,
-  ExternalLink,
   Printer
 } from "lucide-react";
 import { LIBRARY_POLICIES_AND_AGREEMENT } from "../utils/libraryDetails";
 
-export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null, accepted = false }) {
-  const [activeTab, setActiveTab] = useState("borrowing"); // "borrowing" | "rules"
+const formatClauseTitle = (title) => String(title || "").replace(/^\d+\.\s*/, "");
+
+export default function LibraryAgreementModal({
+  isOpen,
+  onClose,
+  onAccept = null,
+  initialTab = "borrowing"
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab === "rules" ? "rules" : "borrowing");
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab === "rules" ? "rules" : "borrowing");
+    }
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -22,13 +42,18 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
     window.print();
   };
 
-  return (
+  const activeItems =
+    activeTab === "borrowing"
+      ? LIBRARY_POLICIES_AND_AGREEMENT.borrowingAgreement
+      : LIBRARY_POLICIES_AND_AGREEMENT.generalRules;
+
+  const modalContent = (
     <div
       className="policy-modal-backdrop"
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.75)",
+        backgroundColor: "rgba(35, 24, 20, 0.72)",
         backdropFilter: "blur(6px)",
         WebkitBackdropFilter: "blur(6px)",
         display: "flex",
@@ -39,19 +64,22 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
         overflowY: "auto"
       }}
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="library-policy-modal-title"
     >
       <div
         className="policy-modal-card"
         style={{
           backgroundColor: "#FFFDF7",
           border: "1px solid #DCC7AA",
-          borderRadius: "20px",
+          borderRadius: "22px",
           maxWidth: "880px",
           width: "100%",
           maxHeight: "90vh",
           display: "flex",
           flexDirection: "column",
-          boxShadow: "0 28px 70px -15px rgba(43, 30, 26, 0.5)",
+          boxShadow: "0 28px 70px -15px rgba(35, 24, 20, 0.52)",
           color: "#4B3832",
           position: "relative",
           overflow: "hidden"
@@ -61,50 +89,68 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
         {/* Modal Header */}
         <div
           style={{
-            padding: "24px 28px 18px",
+            padding: "22px 28px 18px",
             borderBottom: "1px solid #EFE4D6",
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
+            gap: "16px",
             background: "linear-gradient(180deg, #FDF9F3 0%, #FFFDF7 100%)"
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
             <div
               style={{
                 width: "46px",
                 height: "46px",
-                borderRadius: "12px",
-                backgroundColor: "#2E5A27",
+                borderRadius: "13px",
+                background: "linear-gradient(145deg, #6F4E37, #4B3832)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: "#F5E6CA",
                 flexShrink: 0,
-                boxShadow: "0 4px 12px rgba(46, 90, 39, 0.25)"
+                boxShadow: "0 6px 14px rgba(75, 56, 50, 0.25)"
               }}
             >
-              <ShieldCheck size={26} />
+              <ShieldCheck size={24} />
             </div>
-            <div>
-              <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "1.2px", color: "#8C7768", fontWeight: 700 }}>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: "11.5px",
+                  textTransform: "uppercase",
+                  letterSpacing: "1.1px",
+                  color: "#8C7768",
+                  fontWeight: 700
+                }}
+              >
                 {LIBRARY_POLICIES_AND_AGREEMENT.governingLaw}
               </div>
-              <h3 style={{ margin: "2px 0 0", fontSize: "1.35rem", fontWeight: 800, color: "#2E5A27" }}>
+              <h3
+                id="library-policy-modal-title"
+                style={{
+                  margin: "3px 0 0",
+                  fontSize: "1.3rem",
+                  fontWeight: 800,
+                  color: "#3E2723",
+                  lineHeight: 1.25
+                }}
+              >
                 Library Policy &amp; Book Borrowing Agreement
               </h3>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
             <button
               type="button"
               onClick={handlePrint}
               style={{
                 background: "#FAF7F2",
                 border: "1px solid #DCC7AA",
-                borderRadius: "8px",
-                padding: "8px 12px",
+                borderRadius: "9px",
+                padding: "8px 13px",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
@@ -142,57 +188,64 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
           </div>
         </div>
 
-        {/* Tab Switcher */}
+        {/* Segmented Tab Switcher */}
         <div
+          role="tablist"
+          aria-label="Library Policy Sections"
           style={{
             display: "flex",
+            flexWrap: "wrap",
             borderBottom: "1px solid #EFE4D6",
-            padding: "0 28px",
+            padding: "12px 28px",
             backgroundColor: "#FAF7F2",
             gap: "8px"
           }}
         >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "borrowing"}
             onClick={() => setActiveTab("borrowing")}
             style={{
-              padding: "12px 18px",
-              border: "none",
-              borderBottom: activeTab === "borrowing" ? "3px solid #2E5A27" : "3px solid transparent",
-              background: "transparent",
-              fontWeight: activeTab === "borrowing" ? 700 : 500,
-              color: activeTab === "borrowing" ? "#2E5A27" : "#8C7768",
+              padding: "9px 16px",
+              borderRadius: "999px",
+              border: activeTab === "borrowing" ? "1px solid #6F4E37" : "1px solid #DCC7AA",
+              background: activeTab === "borrowing" ? "#6F4E37" : "#FFFDF7",
+              fontWeight: 700,
+              color: activeTab === "borrowing" ? "#FFFDF7" : "#6F4E37",
               cursor: "pointer",
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: "8px",
-              fontSize: "14px",
-              transition: "all 0.15s ease"
+              fontSize: "13.5px",
+              transition: "all 0.16s ease"
             }}
           >
-            <BookOpen size={16} />
-            <span>Book Borrowing Policy &amp; Agreement</span>
+            <BookOpen size={15} />
+            <span>Borrowing Agreement</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "rules"}
             onClick={() => setActiveTab("rules")}
             style={{
-              padding: "12px 18px",
-              border: "none",
-              borderBottom: activeTab === "rules" ? "3px solid #2E5A27" : "3px solid transparent",
-              background: "transparent",
-              fontWeight: activeTab === "rules" ? 700 : 500,
-              color: activeTab === "rules" ? "#2E5A27" : "#8C7768",
+              padding: "9px 16px",
+              borderRadius: "999px",
+              border: activeTab === "rules" ? "1px solid #6F4E37" : "1px solid #DCC7AA",
+              background: activeTab === "rules" ? "#6F4E37" : "#FFFDF7",
+              fontWeight: 700,
+              color: activeTab === "rules" ? "#FFFDF7" : "#6F4E37",
               cursor: "pointer",
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: "8px",
-              fontSize: "14px",
-              transition: "all 0.15s ease"
+              fontSize: "13.5px",
+              transition: "all 0.16s ease"
             }}
           >
-            <FileText size={16} />
-            <span>General Library Rules &amp; House Conduct</span>
+            <FileText size={15} />
+            <span>General Library Rules</span>
           </button>
         </div>
 
@@ -205,147 +258,130 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
             lineHeight: "1.65"
           }}
         >
-          {activeTab === "borrowing" ? (
+          {/* Context Notice */}
+          <div
+            style={{
+              backgroundColor: "#FAF7F2",
+              borderLeft: "4px solid #6F4E37",
+              borderRadius: "0 12px 12px 0",
+              padding: "14px 18px",
+              marginBottom: "20px",
+              display: "flex",
+              gap: "12px",
+              alignItems: "flex-start"
+            }}
+          >
+            {activeTab === "borrowing" ? (
+              <AlertCircle size={20} color="#6F4E37" style={{ flexShrink: 0, marginTop: "2px" }} />
+            ) : (
+              <BookOpen size={20} color="#6F4E37" style={{ flexShrink: 0, marginTop: "2px" }} />
+            )}
             <div>
-              {/* Highlight Notice */}
+              <h4 style={{ margin: "0 0 4px", fontSize: "14px", fontWeight: 700, color: "#3E2723" }}>
+                {activeTab === "borrowing"
+                  ? "Cagayan de Oro (CDO) Residency & ID Check"
+                  : "Visiting the Capitol Public Library"}
+              </h4>
+              <p style={{ margin: 0, fontSize: "13px", color: "#5D443B", textAlign: "left" }}>
+                {activeTab === "borrowing"
+                  ? "Under provincial rules and Republic Act No. 7743, you can borrow books to take home if you live in Cagayan de Oro City or study in a CDO school. New accounts need a National ID (PhilSys) or valid Student ID checked by the library administrator."
+                  : "The Misamis Oriental Provincial Capitol Public Library is open Monday to Friday, 8:00 AM to 5:00 PM. Entry is free for everyone. Please keep reading rooms quiet and respect fellow readers."}
+              </p>
+            </div>
+          </div>
+
+          {/* Editorial Clause List */}
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {activeItems.map((item, idx) => (
               <div
+                key={item.id}
                 style={{
-                  backgroundColor: "rgba(46, 90, 39, 0.08)",
-                  border: "1px solid rgba(46, 90, 39, 0.25)",
-                  borderRadius: "12px",
-                  padding: "16px 20px",
-                  marginBottom: "24px",
-                  display: "flex",
+                  padding: "18px 4px",
+                  borderBottom: idx < activeItems.length - 1 ? "1px solid #EFE4D6" : "none",
+                  display: "grid",
+                  gridTemplateColumns: "36px 1fr",
                   gap: "14px",
-                  alignItems: "flex-start"
+                  alignItems: "start"
                 }}
               >
-                <AlertCircle size={22} color="#2E5A27" style={{ flexShrink: 0, marginTop: "2px" }} />
+                <span
+                  style={{
+                    fontFamily: "var(--font-mono, monospace)",
+                    fontSize: "13px",
+                    fontWeight: 800,
+                    color: "#6F4E37",
+                    backgroundColor: "#F5E6CA",
+                    borderRadius: "8px",
+                    width: "34px",
+                    height: "30px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginTop: "2px"
+                  }}
+                >
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
                 <div>
-                  <h4 style={{ margin: "0 0 4px", fontSize: "14.5px", fontWeight: 700, color: "#2E5A27" }}>
-                    Cagayan de Oro (CDO) Residency &amp; ID Verification Requirement
-                  </h4>
-                  <p style={{ margin: 0, fontSize: "13.5px", color: "#4B3832" }}>
-                    Under provincial ordinance and library regulations, book borrowing is granted exclusively to verified
-                    residents and currently enrolled students of Cagayan de Oro City. Every new patron account requires
-                    government ID (PhilSys National ID) or valid Student ID verification and approval by the System Administrator.
-                  </p>
-                </div>
-              </div>
-
-              {/* Sections list */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-                {LIBRARY_POLICIES_AND_AGREEMENT.borrowingAgreement.map((item, idx) => (
                   <div
-                    key={item.id}
                     style={{
-                      border: "1px solid #EFE4D6",
-                      borderRadius: "14px",
-                      padding: "18px 22px",
-                      backgroundColor: "#FFFFFF",
-                      boxShadow: "0 2px 8px rgba(75, 56, 50, 0.04)"
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "6px",
+                      flexWrap: "wrap",
+                      gap: "8px"
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
-                      <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#2E5A27" }}>
-                        {item.title}
-                      </h4>
-                      <span
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          backgroundColor: "#F5E6CA",
-                          color: "#6F4E37",
-                          padding: "3px 10px",
-                          borderRadius: "20px",
-                          textTransform: "uppercase"
-                        }}
-                      >
-                        {item.badge}
-                      </span>
-                    </div>
-                    <p style={{ margin: "0 0 10px", fontSize: "13.5px", color: "#6F4E37", fontWeight: 500 }}>
-                      {item.summary}
-                    </p>
-                    <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "13px", color: "#4B3832" }}>
-                      {item.details.map((detail, dIdx) => (
-                        <li key={dIdx} style={{ marginBottom: "6px" }}>{detail}</li>
-                      ))}
-                    </ul>
+                    <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#3E2723" }}>
+                      {formatClauseTitle(item.title)}
+                    </h4>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        backgroundColor: "#F5E6CA",
+                        color: "#6F4E37",
+                        padding: "3px 10px",
+                        borderRadius: "20px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.4px"
+                      }}
+                    >
+                      {item.badge}
+                    </span>
                   </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div>
-              {/* General Rules Content */}
-              <div
-                style={{
-                  backgroundColor: "rgba(111, 78, 55, 0.08)",
-                  border: "1px solid rgba(111, 78, 55, 0.22)",
-                  borderRadius: "12px",
-                  padding: "16px 20px",
-                  marginBottom: "24px",
-                  display: "flex",
-                  gap: "14px",
-                  alignItems: "flex-start"
-                }}
-              >
-                <BookOpen size={22} color="#6F4E37" style={{ flexShrink: 0, marginTop: "2px" }} />
-                <div>
-                  <h4 style={{ margin: "0 0 4px", fontSize: "14.5px", fontWeight: 700, color: "#6F4E37" }}>
-                    Provincial Public Library General Code of Conduct
-                  </h4>
-                  <p style={{ margin: 0, fontSize: "13.5px", color: "#4B3832" }}>
-                    The Misamis Oriental Provincial Capitol Public Library operates Monday to Friday, 8:00 AM to 5:00 PM.
-                    All visitors are welcomed free of charge. Please respect our learning sanctuary and the silence of your fellow readers.
-                  </p>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-                {LIBRARY_POLICIES_AND_AGREEMENT.generalRules.map((item) => (
-                  <div
-                    key={item.id}
+                  <p
                     style={{
-                      border: "1px solid #EFE4D6",
-                      borderRadius: "14px",
-                      padding: "18px 22px",
-                      backgroundColor: "#FFFFFF",
-                      boxShadow: "0 2px 8px rgba(75, 56, 50, 0.04)"
+                      margin: "0 0 10px",
+                      fontSize: "13.5px",
+                      color: "#6F4E37",
+                      fontWeight: 600,
+                      textAlign: "left"
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
-                      <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#2E5A27" }}>
-                        {item.title}
-                      </h4>
-                      <span
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          backgroundColor: "#F5E6CA",
-                          color: "#6F4E37",
-                          padding: "3px 10px",
-                          borderRadius: "20px",
-                          textTransform: "uppercase"
-                        }}
-                      >
-                        {item.badge}
-                      </span>
-                    </div>
-                    <p style={{ margin: "0 0 10px", fontSize: "13.5px", color: "#6F4E37", fontWeight: 500 }}>
-                      {item.summary}
-                    </p>
-                    <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "13px", color: "#4B3832" }}>
-                      {item.details.map((detail, dIdx) => (
-                        <li key={dIdx} style={{ marginBottom: "6px" }}>{detail}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                    {item.summary}
+                  </p>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: "18px",
+                      fontSize: "13px",
+                      color: "#4B3832",
+                      borderLeft: "2px solid #E8D9C5",
+                      marginLeft: "2px"
+                    }}
+                  >
+                    {item.details.map((detail, dIdx) => (
+                      <li key={dIdx} style={{ marginBottom: "6px", textAlign: "left" }}>
+                        {detail}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
 
         {/* Modal Footer */}
@@ -362,8 +398,8 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
           }}
         >
           <div style={{ fontSize: "12.5px", color: "#8C7768", display: "flex", alignItems: "center", gap: "6px" }}>
-            <CheckCircle2 size={16} color="#2E5A27" />
-            <span>Official Policy established under RA 7743 • Misamis Oriental Provincial Library</span>
+            <CheckCircle2 size={16} color="#6F4E37" />
+            <span>Official rules under Republic Act No. 7743 • Misamis Oriental Provincial Library</span>
           </div>
 
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
@@ -375,10 +411,10 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
                   onClose();
                 }}
                 style={{
-                  backgroundColor: "#2E5A27",
-                  color: "#FFFFFF",
+                  backgroundColor: "#6F4E37",
+                  color: "#FFFDF7",
                   border: "none",
-                  borderRadius: "8px",
+                  borderRadius: "9px",
                   padding: "9px 20px",
                   fontSize: "13.5px",
                   fontWeight: 700,
@@ -386,7 +422,7 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "6px",
-                  boxShadow: "0 4px 12px rgba(46, 90, 39, 0.25)"
+                  boxShadow: "0 4px 12px rgba(111, 78, 55, 0.28)"
                 }}
               >
                 <CheckCircle2 size={16} />
@@ -397,10 +433,10 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
               type="button"
               onClick={onClose}
               style={{
-                backgroundColor: onAccept ? "transparent" : "#2E5A27",
-                color: onAccept ? "#6F4E37" : "#FFFFFF",
+                backgroundColor: onAccept ? "transparent" : "#4B3832",
+                color: onAccept ? "#6F4E37" : "#FFFDF7",
                 border: onAccept ? "1px solid #DCC7AA" : "none",
-                borderRadius: "8px",
+                borderRadius: "9px",
                 padding: "9px 18px",
                 fontSize: "13.5px",
                 fontWeight: 600,
@@ -414,4 +450,6 @@ export default function LibraryAgreementModal({ isOpen, onClose, onAccept = null
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }

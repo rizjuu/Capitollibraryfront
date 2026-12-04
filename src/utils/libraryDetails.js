@@ -321,103 +321,103 @@ export const LIBRARY_POLICIES_AND_AGREEMENT = {
   generalRules: [
     {
       id: "eligibility",
-      title: "1. Patron Eligibility & Admission",
-      badge: "Admission",
-      summary: "Open and free admission to all bona fide residents, students, and academic researchers.",
+      title: "1. Who Can Visit the Library",
+      badge: "Free Entry",
+      summary: "Entry is free for all residents, students, and researchers.",
       details: [
-        "Admission to the Capitol Public Library is free for all citizens of Misamis Oriental and Cagayan de Oro City.",
-        "Patrons must present a valid government-issued ID (National ID/PhilSys) or current school ID upon entry at the reception registry.",
-        "Children under 10 years of age must be accompanied by a parent, teacher, or guardian in the Children's Learning Corner."
+        "Anyone living or studying in Misamis Oriental and Cagayan de Oro City can visit and use the library for free.",
+        "Please show a valid government ID (National ID / PhilSys) or current school ID at the front desk when you arrive.",
+        "Children under 10 years old must be with a parent, teacher, or guardian in the Children's Learning Corner."
       ]
     },
     {
       id: "conduct",
-      title: "2. Decorum & Quiet Study Atmosphere",
-      badge: "Conduct",
-      summary: "Strict quiet environment must be maintained across all reading halls and research alcoves.",
+      title: "2. Keep Reading Areas Quiet",
+      badge: "Quiet Space",
+      summary: "Help keep all reading halls and study desks peaceful for everyone.",
       details: [
-        "Absolute silence is observed in the Main Reading Hall, Filipiniana Section, and Reference Sections.",
-        "Mobile phones and handheld gadgets must be switched to silent mode at all times. Voice calls are strictly prohibited inside reading spaces.",
-        "Group discussions and collaborative study are permitted only in designated discussion areas or with prior staff permission."
+        "Please keep quiet in the Main Reading Hall, Filipiniana Section, and Reference Sections.",
+        "Set phones and gadgets to silent mode. Voice and video calls are not allowed inside reading areas.",
+        "Group study and discussions are only allowed in marked group areas or with staff permission."
       ]
     },
     {
       id: "property",
-      title: "3. Care of Library Premises & Property",
-      badge: "Care",
-      summary: "Preserving public facilities, historical documents, and study workstations.",
+      title: "3. Food, Smoking & Bag Rules",
+      badge: "Safety & Care",
+      summary: "Simple rules to keep library books, tables, and computers clean and safe.",
       details: [
-        "Eating and drinking (except capped bottled plain water) are strictly prohibited inside book stacks and reading rooms.",
-        "Smoking, vaping, or bringing flammable materials into the library compound is strictly prohibited and subject to municipal sanctions.",
-        "All personal bags, backpacks, and large folders must be deposited in the secure bag depository counters at the library entrance."
+        "No food or drinks inside reading rooms and bookshelves, except plain water in a capped bottle.",
+        "Smoking, vaping, and bringing flammable items inside the library compound are strictly not allowed by local law.",
+        "Leave big bags, backpacks, and large folders at the bag counter near the entrance."
       ]
     },
     {
       id: "it-tech4ed",
-      title: "4. Tech4Ed Digital Hub & Wi-Fi Usage",
+      title: "4. Computers, Wi-Fi & Free Printing",
       badge: "Digital Hub",
-      summary: "Educational and research-focused use of public computers and internet.",
+      summary: "Public computers and free Wi-Fi are for study, research, and online government services.",
       details: [
-        "Public computers and Tech4Ed internet terminals are reserved strictly for research, educational coursework, and e-Gov services (DFA, NBI, PSA, PRC).",
-        "Gaming, social media streaming for entertainment, access to inappropriate sites, or unauthorized downloading is strictly prohibited.",
-        "Free research printing/photocopying (up to 2–3 pages) is provided when patrons supply standard bond paper."
+        "Computers and Tech4Ed stations are for schoolwork, research, and e-Gov services (DFA, NBI, PSA, PRC).",
+        "Gaming, entertainment streaming, inappropriate websites, and unauthorized downloads are not allowed.",
+        "You can print or photocopy up to 2–3 research pages for free if you bring your own bond paper."
       ]
     }
   ],
   borrowingAgreement: [
     {
       id: "cdo-residence",
-      title: "1. CDO Residency & Student Verification Requirement",
-      badge: "CDO Requirement",
-      summary: "Borrowing privileges require verified Cagayan de Oro City residency or CDO school enrollment.",
+      title: "1. CDO Residency & ID Check",
+      badge: "Who Can Borrow",
+      summary: "You must live in Cagayan de Oro City or study at a CDO / Misamis Oriental school to take books home.",
       details: [
-        "In compliance with provincial public library regulations, physical book borrowing is extended to verified residents of Cagayan de Oro City and active students attending educational institutions within CDO / Misamis Oriental.",
-        "To activate borrowing privileges, every patron must complete identity verification during signup by providing their National ID (PhilSys) or Student ID, alongside their CDO residential address.",
-        "All registrations undergo review and approval by the System Administrator to confirm CDO residence before book loans are authorized."
+        "Under provincial library rules, only verified residents of Cagayan de Oro City and current students in CDO / Misamis Oriental schools can borrow books to bring home.",
+        "When you sign up, upload your National ID (PhilSys) or Student ID and enter your CDO address.",
+        "A library administrator will check and approve your account before you can borrow books."
       ]
     },
     {
       id: "loan-limits",
-      title: "2. Borrowing Quota & Loan Periods",
-      badge: "Quota & Duration",
-      summary: "Maximum 3 circulation books for 7 calendar days, renewable once.",
+      title: "2. How Many Books & How Long",
+      badge: "Limits & Days",
+      summary: "Borrow up to 3 books at a time for 7 days. You can extend once for another 7 days.",
       details: [
-        "Eligible approved patrons may borrow up to three (3) physical books from the Circulation Section simultaneously.",
-        "Standard loan duration is seven (7) calendar days from the date of checkout.",
-        "A book loan may be renewed once for an additional seven (7) days if no other patron has placed an active hold or waiting list reservation on that title.",
-        "Reference materials, Filipiniana archives, periodicals, theses, and special collections are non-circulating and for room-use only."
+        "Approved patrons can borrow up to three (3) physical books from the Circulation Section at the same time.",
+        "Each loan lasts seven (7) calendar days from the day you check the book out.",
+        "You can extend a loan once for 7 more days if no one else has reserved that book.",
+        "Reference books, Filipiniana archives, magazines/newspapers, theses, and special collections are for reading inside the library only."
       ]
     },
     {
       id: "overdue-fines",
-      title: "3. Overdue Fines & Late Return Policies",
-      badge: "Fines & Penalties",
-      summary: "₱5.00 per book per day overdue fine to ensure timely return for other readers.",
+      title: "3. Late Fees & Due Date Reminders",
+      badge: "Late Returns",
+      summary: "Late returns cost ₱5.00 per book per day so other readers can borrow books on time.",
       details: [
-        "A fine of ₱5.00 per book per calendar day is charged for materials returned past the due date (Sundays and official holidays excluded).",
-        "Automated SMS reminders are dispatched 2 days prior to the due date to the mobile phone registered on your patron account.",
-        "Borrowing privileges are automatically frozen if a patron has overdue materials or unsettled fines exceeding ₱50.00 until all items are returned and balances resolved."
+        "Returning a book past its due date costs ₱5.00 per book per day (Sundays and official holidays are not counted).",
+        "We send an SMS reminder 2 days before your due date to the phone number on your account.",
+        "If you have overdue books or unpaid fines over ₱50.00, borrowing is paused until all books are returned and fees are settled."
       ]
     },
     {
       id: "care-loss",
-      title: "4. Care of Materials, Damage & Loss Replacement",
-      badge: "Accountability",
-      summary: "Full personal responsibility for the preservation and replacement of borrowed public resources.",
+      title: "4. Keeping Books Safe, Damage & Loss",
+      badge: "Book Care",
+      summary: "Please take care of borrowed books. Lost or damaged books must be replaced or paid for.",
       details: [
-        "Patrons must inspect materials prior to checkout and bring any tears, loose bindings, or watermarks to the staff's attention.",
-        "Marking, underlining, folding corners (dog-ears), highlighting, or removing pages from library books is considered vandalism and subject to disciplinary action.",
-        "Lost or irreparably damaged books must be replaced with the exact title and edition (or newer edition approved by the Provincial Librarian), or reimbursed at current market replacement price plus a ₱100.00 technical processing fee."
+        "Check the book before borrowing and tell library staff right away if you see torn pages, loose covers, or water stains.",
+        "Do not write, highlight, underline, fold page corners, or tear pages from any library book.",
+        "If a borrowed book is lost or badly damaged, you must replace it with the same title and edition (or a newer edition approved by the Provincial Librarian), or pay its current market price plus a ₱100.00 processing fee."
       ]
     },
     {
       id: "undertaking",
-      title: "5. Patron Borrower's Declaration & Legal Undertaking",
+      title: "5. Borrower Promise & Agreement",
       badge: "Agreement",
-      summary: "Binding patron commitment to adhere to all library rules and return public materials in good condition.",
+      summary: "Your promise to follow library rules and return borrowed books on time and in good condition.",
       details: [
-        "By creating an account and borrowing books from the Misamis Oriental Provincial Capitol Public Library, I solemnly pledge to observe all library guidelines, protect all borrowed public books, and return them promptly on or before the due date.",
-        "I certify that all information submitted, including my identity document and Cagayan de Oro City address, is truthful and authentic."
+        "By creating an account and borrowing books from the Misamis Oriental Provincial Capitol Public Library, I agree to follow all library rules, take good care of every book I borrow, and return it on or before its due date.",
+        "I confirm that all details I provide, including my ID and Cagayan de Oro City address, are true and accurate."
       ]
     }
   ]
