@@ -7,17 +7,48 @@ import {
   FileText,
   AlertCircle,
   CheckCircle2,
-  Printer
+  Printer,
+  UserCheck,
+  Clock,
+  ArrowRight
 } from "lucide-react";
 import { LIBRARY_POLICIES_AND_AGREEMENT } from "../utils/libraryDetails";
 
 const formatClauseTitle = (title) => String(title || "").replace(/^\d+\.\s*/, "");
 
+const QUICK_BORROWING_HIGHLIGHTS = [
+  {
+    icon: UserCheck,
+    label: "Who Can Borrow",
+    value: "CDO Residents & Students",
+    note: "Upload your PhilSys National ID or valid Student ID when signing up."
+  },
+  {
+    icon: BookOpen,
+    label: "How Many & How Long",
+    value: "3 Books • 7 Days",
+    note: "Extend once for 7 more days if no one else has reserved the book."
+  },
+  {
+    icon: Clock,
+    label: "Late Return Fee",
+    value: "₱5.00 per Book / Day",
+    note: "Receive an SMS reminder 2 days before your due date."
+  },
+  {
+    icon: CheckCircle2,
+    label: "Book Care & In-Library Use",
+    value: "Keep Books Clean & Safe",
+    note: "Reference, Filipiniana, Theses & Periodicals are for in-library reading only."
+  }
+];
+
 export default function LibraryAgreementModal({
   isOpen,
   onClose,
   onAccept = null,
-  initialTab = "borrowing"
+  initialTab = "borrowing",
+  actionButton = null
 }) {
   const [activeTab, setActiveTab] = useState(initialTab === "rules" ? "rules" : "borrowing");
 
@@ -223,6 +254,18 @@ export default function LibraryAgreementModal({
           >
             <BookOpen size={15} />
             <span>Borrowing Agreement</span>
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 800,
+                padding: "1px 7px",
+                borderRadius: "999px",
+                background: activeTab === "borrowing" ? "rgba(255, 253, 247, 0.22)" : "rgba(111, 78, 55, 0.12)",
+                color: activeTab === "borrowing" ? "#FFFDF7" : "#6F4E37"
+              }}
+            >
+              {LIBRARY_POLICIES_AND_AGREEMENT.borrowingAgreement.length}
+            </span>
           </button>
           <button
             type="button"
@@ -245,7 +288,19 @@ export default function LibraryAgreementModal({
             }}
           >
             <FileText size={15} />
-            <span>General Library Rules</span>
+            <span>General House Rules</span>
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 800,
+                padding: "1px 7px",
+                borderRadius: "999px",
+                background: activeTab === "rules" ? "rgba(255, 253, 247, 0.22)" : "rgba(111, 78, 55, 0.12)",
+                color: activeTab === "rules" ? "#FFFDF7" : "#6F4E37"
+              }}
+            >
+              {LIBRARY_POLICIES_AND_AGREEMENT.generalRules.length}
+            </span>
           </button>
         </div>
 
@@ -258,6 +313,119 @@ export default function LibraryAgreementModal({
             lineHeight: "1.65"
           }}
         >
+          {/* Quick Borrowing Summary Strip */}
+          {activeTab === "borrowing" && (
+            <div
+              style={{
+                background: "linear-gradient(155deg, #4B3832 0%, #372823 100%)",
+                color: "#FFFDF7",
+                borderRadius: "16px",
+                padding: "18px 20px",
+                marginBottom: "20px",
+                border: "1px solid rgba(220, 199, 170, 0.28)",
+                boxShadow: "0 12px 28px rgba(54, 40, 35, 0.16)"
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  marginBottom: "14px"
+                }}
+              >
+                <div>
+                  <h4 style={{ margin: 0, fontSize: "15.5px", fontWeight: 800, color: "#FFFDF7" }}>
+                    Quick Borrowing Summary
+                  </h4>
+                  <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "#E7D6BE", textAlign: "left" }}>
+                    Visiting and reading in the library is free for everyone. Sign up with a verified CDO or Misamis Oriental ID to borrow books.
+                  </p>
+                </div>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    letterSpacing: "0.7px",
+                    textTransform: "uppercase",
+                    padding: "4px 10px",
+                    borderRadius: "999px",
+                    background: "rgba(245, 230, 202, 0.14)",
+                    border: "1px solid rgba(245, 230, 202, 0.28)",
+                    color: "#F5E6CA",
+                    whiteSpace: "nowrap"
+                  }}
+                >
+                  RA No. 7743 • {LIBRARY_POLICIES_AND_AGREEMENT.effectiveYear}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                  gap: "10px"
+                }}
+              >
+                {QUICK_BORROWING_HIGHLIGHTS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.label}
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "10px",
+                        padding: "10px 12px",
+                        borderRadius: "11px",
+                        background: "rgba(255, 253, 247, 0.06)",
+                        border: "1px solid rgba(220, 199, 170, 0.16)"
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "30px",
+                          height: "30px",
+                          borderRadius: "8px",
+                          background: "rgba(245, 230, 202, 0.14)",
+                          color: "#F5E6CA",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                          marginTop: "2px"
+                        }}
+                      >
+                        <Icon size={15} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.7px",
+                            color: "#DCC7AA"
+                          }}
+                        >
+                          {item.label}
+                        </div>
+                        <div style={{ fontSize: "13.5px", fontWeight: 800, color: "#FFFDF7", lineHeight: 1.3 }}>
+                          {item.value}
+                        </div>
+                        <div style={{ fontSize: "11.5px", color: "#D8C5AE", lineHeight: 1.4, marginTop: "2px" }}>
+                          {item.note}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Context Notice */}
           <div
             style={{
@@ -397,12 +565,40 @@ export default function LibraryAgreementModal({
             gap: "12px"
           }}
         >
-          <div style={{ fontSize: "12.5px", color: "#8C7768", display: "flex", alignItems: "center", gap: "6px" }}>
+          <div style={{ fontSize: "12.5px", color: "#8C7768", display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
             <CheckCircle2 size={16} color="#6F4E37" />
-            <span>Official rules under Republic Act No. 7743 • Misamis Oriental Provincial Library</span>
+            <span>
+              Official rules under Republic Act No. 7743 • Need help?{" "}
+              <a href="mailto:library@misamisoriental.gov.ph" style={{ color: "#6F4E37", fontWeight: 700 }}>
+                library@misamisoriental.gov.ph
+              </a>
+            </span>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            {actionButton && (
+              <button
+                type="button"
+                onClick={actionButton.onClick}
+                style={{
+                  backgroundColor: "#6F4E37",
+                  color: "#FFFDF7",
+                  border: "none",
+                  borderRadius: "9px",
+                  padding: "9px 18px",
+                  fontSize: "13.5px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  boxShadow: "0 4px 12px rgba(111, 78, 55, 0.25)"
+                }}
+              >
+                <span>{actionButton.label}</span>
+                <ArrowRight size={15} />
+              </button>
+            )}
             {onAccept && (
               <button
                 type="button"
@@ -433,9 +629,9 @@ export default function LibraryAgreementModal({
               type="button"
               onClick={onClose}
               style={{
-                backgroundColor: onAccept ? "transparent" : "#4B3832",
-                color: onAccept ? "#6F4E37" : "#FFFDF7",
-                border: onAccept ? "1px solid #DCC7AA" : "none",
+                backgroundColor: onAccept || actionButton ? "transparent" : "#4B3832",
+                color: onAccept || actionButton ? "#6F4E37" : "#FFFDF7",
+                border: onAccept || actionButton ? "1px solid #DCC7AA" : "none",
                 borderRadius: "9px",
                 padding: "9px 18px",
                 fontSize: "13.5px",

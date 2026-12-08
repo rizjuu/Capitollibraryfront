@@ -11,7 +11,6 @@ import {
   Phone,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   X,
   Maximize2,
   Play,
@@ -20,12 +19,9 @@ import {
   FileText,
   UserCheck,
   Menu,
-  CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 import "./Landing.css";
 import LibraryAgreementModal from "../components/LibraryAgreementModal";
-import { LIBRARY_POLICIES_AND_AGREEMENT } from "../utils/libraryDetails";
 
 // Curated keywords matching the most well-known, celebrated, and foundational library titles
 const MOST_KNOWN_KEYWORDS = [
@@ -81,49 +77,11 @@ export default function Landing() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
   const [policyActiveTab, setPolicyActiveTab] = useState("borrowing");
-  const [expandedPolicies, setExpandedPolicies] = useState(
-    () => new Set(["cdo-residence", "eligibility"])
-  );
 
-  const activePolicyItems =
-    policyActiveTab === "borrowing"
-      ? LIBRARY_POLICIES_AND_AGREEMENT.borrowingAgreement
-      : LIBRARY_POLICIES_AND_AGREEMENT.generalRules;
-
-  const allPoliciesExpanded = activePolicyItems.every((item) =>
-    expandedPolicies.has(item.id)
-  );
-
-  const togglePolicyClause = (id) => {
-    setExpandedPolicies((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
-  const toggleExpandAllPolicies = () => {
-    setExpandedPolicies((prev) => {
-      const next = new Set(prev);
-      if (allPoliciesExpanded) {
-        activePolicyItems.forEach((item) => next.delete(item.id));
-      } else {
-        activePolicyItems.forEach((item) => next.add(item.id));
-      }
-      return next;
-    });
-  };
-
-  const openPolicyModal = (tab = policyActiveTab) => {
+  const openPolicyModal = (tab = "borrowing") => {
     setPolicyActiveTab(tab);
     setPolicyModalOpen(true);
   };
-
-  const formatPolicyTitle = (title) => String(title || "").replace(/^\d+\.\s*/, "");
 
   const handleHeroSearchSubmit = (e) => {
     if (e) e.preventDefault();
@@ -908,234 +866,25 @@ export default function Landing() {
 
       {/* POLICIES & BORROWING AGREEMENT SECTION */}
       <section id="policies" className="policies-section landing-reveal">
-        <div className="section-header-block policy-section-header landing-reveal">
-          <div>
-            <span className="section-eyebrow">Library Rules &amp; Borrowing Guide</span>
-            <h2 className="section-main-title">
-              Library Policies &amp; <span>Borrowing Agreement.</span>
-            </h2>
-            <p className="section-subtitle">
-              Simple rules for visiting the library, verifying your account, and borrowing books under Republic Act No. 7743.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="policy-view-full-btn"
-            onClick={() => openPolicyModal(policyActiveTab)}
-          >
-            <FileText size={17} />
-            <span>Read Full Policy</span>
-          </button>
-        </div>
-
-        <div className="policy-charter-grid">
-          {/* Left Anchor: Quick Library Summary */}
-          <aside className="policy-charter-overview" aria-label="Quick Borrowing Summary">
-            <div className="policy-charter-seal">
-              <ShieldCheck size={15} />
-              <span>Republic Act No. 7743 • {LIBRARY_POLICIES_AND_AGREEMENT.effectiveYear}</span>
+        <div className="policy-compact-wrap">
+          <div className="policy-compact-card">
+            <div className="policy-compact-copy">
+              <span className="section-eyebrow">Library Rules &amp; Borrowing Guide</span>
+              <h2 className="section-main-title">
+                Library Policies &amp; <span>Borrowing Agreement.</span>
+              </h2>
+              <p className="policy-compact-desc">
+                Visiting and reading inside the library is free for everyone under Republic Act No. 7743. Review CDO residency &amp; ID checks, borrowing limits (up to 3 books for 7 days), overdue fees, and house rules.
+              </p>
             </div>
-
-            <h3>Quick Borrowing Summary</h3>
-            <p className="policy-charter-lead">
-              Visiting and reading in the library is free for everyone. To take books home, sign up with a verified CDO or Misamis Oriental ID.
-            </p>
-
-            <dl className="policy-ledger-list">
-              <div className="policy-ledger-row">
-                <div className="policy-ledger-icon">
-                  <UserCheck size={17} />
-                </div>
-                <div className="policy-ledger-copy">
-                  <dt>Who Can Borrow</dt>
-                  <dd>
-                    <strong>CDO Residents &amp; Students</strong>
-                    <span>Upload your PhilSys National ID or valid Student ID when signing up so staff can check it.</span>
-                  </dd>
-                </div>
-              </div>
-
-              <div className="policy-ledger-row">
-                <div className="policy-ledger-icon">
-                  <BookOpen size={17} />
-                </div>
-                <div className="policy-ledger-copy">
-                  <dt>How Many &amp; How Long</dt>
-                  <dd>
-                    <strong>3 Books • 7 Days</strong>
-                    <span>You can extend once for 7 more days if no one else has reserved the book.</span>
-                  </dd>
-                </div>
-              </div>
-
-              <div className="policy-ledger-row">
-                <div className="policy-ledger-icon">
-                  <Clock size={17} />
-                </div>
-                <div className="policy-ledger-copy">
-                  <dt>Late Return Fee</dt>
-                  <dd>
-                    <strong>₱5.00 per Book / Day</strong>
-                    <span>You will get an SMS reminder 2 days before your due date.</span>
-                  </dd>
-                </div>
-              </div>
-
-              <div className="policy-ledger-row">
-                <div className="policy-ledger-icon">
-                  <CheckCircle2 size={17} />
-                </div>
-                <div className="policy-ledger-copy">
-                  <dt>Book Care &amp; In-Library Use</dt>
-                  <dd>
-                    <strong>Keep Books Clean &amp; Safe</strong>
-                    <span>Reference, Filipiniana, Theses &amp; Periodicals are for reading inside the library only.</span>
-                  </dd>
-                </div>
-              </div>
-            </dl>
-
-            <div className="policy-charter-actions">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={handleGetStarted}
-                  className="policy-charter-cta"
-                >
-                  <span>Open My Dashboard</span>
-                  <ArrowRight size={16} />
-                </button>
-              ) : (
-                <Link to="/login" className="policy-charter-cta">
-                  <span>Sign In or Create Account</span>
-                  <ArrowRight size={16} />
-                </Link>
-              )}
+            <div className="policy-compact-actions">
               <button
                 type="button"
-                className="policy-charter-secondary"
-                onClick={() => openPolicyModal(policyActiveTab)}
+                className="policy-view-full-btn"
+                onClick={() => openPolicyModal("borrowing")}
               >
-                <FileText size={15} />
-                <span>View &amp; Print Full Policy</span>
-              </button>
-            </div>
-          </aside>
-
-          {/* Right Document: Interactive Policy Reader */}
-          <div className="policy-reader-sheet">
-            <div className="policy-reader-toolbar">
-              <div className="policy-segmented-tabs" role="tablist" aria-label="Library Policy Categories">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={policyActiveTab === "borrowing"}
-                  className={`policy-tab-btn ${policyActiveTab === "borrowing" ? "active" : ""}`}
-                  onClick={() => setPolicyActiveTab("borrowing")}
-                >
-                  <BookOpen size={16} />
-                  <span>Borrowing Agreement</span>
-                  <span className="policy-tab-count">
-                    {LIBRARY_POLICIES_AND_AGREEMENT.borrowingAgreement.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={policyActiveTab === "rules"}
-                  className={`policy-tab-btn ${policyActiveTab === "rules" ? "active" : ""}`}
-                  onClick={() => setPolicyActiveTab("rules")}
-                >
-                  <ShieldCheck size={16} />
-                  <span>General House Rules</span>
-                  <span className="policy-tab-count">
-                    {LIBRARY_POLICIES_AND_AGREEMENT.generalRules.length}
-                  </span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="policy-expand-all-btn"
-                onClick={toggleExpandAllPolicies}
-              >
-                {allPoliciesExpanded ? "Collapse all" : "Expand all"}
-              </button>
-            </div>
-
-            <div className="policy-context-banner">
-              <AlertCircle size={18} className="policy-context-icon" />
-              <div>
-                <strong>
-                  {policyActiveTab === "borrowing"
-                    ? "Who Can Take Books Home"
-                    : "Everyday Library Rules"}
-                </strong>
-                <p>
-                  {policyActiveTab === "borrowing"
-                    ? "You can borrow books to take home if you live in Cagayan de Oro City or study here. Just upload your PhilSys National ID or Student ID when you sign up."
-                    : "Open Monday to Friday, 8:00 AM – 5:00 PM for free. Please keep reading areas quiet and treat library books and spaces with care."}
-                </p>
-              </div>
-            </div>
-
-            <div className="policy-clause-list">
-              {activePolicyItems.map((item, idx) => {
-                const isOpen = expandedPolicies.has(item.id);
-                return (
-                  <article
-                    key={item.id}
-                    className={`policy-clause-row ${isOpen ? "is-open" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      className="policy-clause-trigger"
-                      aria-expanded={isOpen}
-                      onClick={() => togglePolicyClause(item.id)}
-                    >
-                      <span className="policy-clause-num">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <div className="policy-clause-heading-wrap">
-                        <div className="policy-clause-title-row">
-                          <h3>{formatPolicyTitle(item.title)}</h3>
-                          <span className="policy-badge">{item.badge}</span>
-                        </div>
-                        <p className="policy-clause-summary">{item.summary}</p>
-                      </div>
-                      <span className="policy-clause-chevron" aria-hidden="true">
-                        <ChevronDown size={18} />
-                      </span>
-                    </button>
-
-                    {isOpen && (
-                      <div className="policy-clause-body">
-                        <ul className="policy-clause-details">
-                          {item.details.map((point, pIdx) => (
-                            <li key={pIdx}>{point}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-
-            <div className="policy-undertaking-strip">
-              <div className="policy-undertaking-text">
-                <CheckCircle2 size={17} />
-                <span>
-                  By signing up or borrowing books, you agree to follow these rules. Need help? Email{" "}
-                  <a href="mailto:library@misamisoriental.gov.ph">library@misamisoriental.gov.ph</a>.
-                </span>
-              </div>
-              <button
-                type="button"
-                className="policy-undertaking-link"
-                onClick={() => openPolicyModal(policyActiveTab)}
-              >
-                Full Policy ↗
+                <FileText size={18} />
+                <span>View Policies &amp; Agreement</span>
               </button>
             </div>
           </div>
@@ -1297,6 +1046,13 @@ export default function Landing() {
         isOpen={policyModalOpen}
         onClose={() => setPolicyModalOpen(false)}
         initialTab={policyActiveTab}
+        actionButton={{
+          label: user ? "Open My Dashboard" : "Sign In or Create Account",
+          onClick: () => {
+            setPolicyModalOpen(false);
+            handleGetStarted();
+          }
+        }}
       />
 
       {/* BOOK DETAILS PREVIEW MODAL */}
